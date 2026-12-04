@@ -59,8 +59,22 @@ Then ask Claude Code things like "what's my next step?" or "I finished Linux, ma
 | Skill profile | Profile tab, `GET/PUT /api/users/:userId[/skills]` | Skills with level (1–5) and years, experience, learning hours per week, active goal |
 | Gap analysis | Goal & gap tab, `GET /api/users/:userId/gap` | Goal requirements + transitive prerequisites from the skill graph and curated edges; each item says why it is there. Add/remove skills manually. |
 | Learning path | Learning path tab, `GET /api/users/:userId/path` | Deterministic topological order, hour estimates, ETA from hours per week, AI notes per step |
-| Progress check | Learning path tab, `POST …/path/steps/:skillId/complete` | Done steps raise the skill level; blocked steps say what to finish first; each re-plan keeps done steps and shows a diff and a version history |
-| Agent feature | Project goals, AI notes, AI coach tab | Free-text project → skills and extra prerequisites (validated against the graph); per-step coaching notes; a tool-using coach that edits the plan. Every AI result carries `ai.status` and falls back to the deterministic result. |
+| Progress check | Learning path tab, `POST …/path/steps/:skillId/complete` or `…/check` | Done steps raise the skill level; blocked steps say what to finish first; "Check me" proves a step with an AI quiz (self-check list without AI); each re-plan keeps done steps and shows a diff and a version history |
+| Agent feature | Project goals, AI notes, quiz, CV import, AI coach tab, MCP | Free-text project → skills and extra prerequisites (validated against the graph); per-step coaching notes; a tool-using coach that edits the plan. Every AI result carries `ai.status` and falls back to the deterministic result. |
+
+## Extensions
+
+| Extension | Where |
+|---|---|
+| CV / LinkedIn import with a review step | Profile tab → "Import from CV" (a fictional sample CV is built in) |
+| Quiz verification of a step | Learning path → "Check me" |
+| Goal comparison ("which role am I closest to?") | Goal & gap tab: coverage and hours on every role and stack card |
+| Time planning with calendar dates, `.ics` export | Learning path: dates per step, "done by", Calendar button |
+| Markdown export of the path | Learning path → Markdown button |
+| Path map (prerequisite graph) | Learning path → Map |
+| MCP server for Claude Code and other agents | `/mcp/:userId`, see above |
+| LLM eval with the fallback as baseline | `pnpm eval` (`EVAL_AI=1` to score the AI too) |
+| One-command run with Docker Compose | `docker compose up --build` |
 
 ## Project layout
 
@@ -73,6 +87,8 @@ server/db/       Drizzle schema, migrations, demo seed
 app/             Nuxt UI pages and components
 data/            skills.json (challenge graph), goal templates, curated prerequisite edges
 tests/           Vitest: domain rules and AI failure handling (no network)
+evals/           labelled project descriptions for `pnpm eval`
+scripts/         export-agent-logs.ts (scrubbed session logs into agent-logs/)
 ```
 
 ## Checks
