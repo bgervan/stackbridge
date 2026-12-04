@@ -1,6 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { describe, expect, it, vi } from 'vitest'
-import { runCoach, type CoachActions } from '../../server/agent/coach'
+import { runCoach } from '../../server/agent/coach'
+import type { LearnerActions } from '../../server/agent/tools'
 import { createAiRunner } from '../../server/agent/runner'
 import { graph, id } from '../domain/fixtures'
 
@@ -25,7 +26,7 @@ function scriptedClient(calls: Array<[name: string, args: unknown]>, final: { st
   return { client: client as unknown as Anthropic, results }
 }
 
-function fakeActions(): CoachActions {
+function fakeActions(): LearnerActions {
   return {
     getStatus: vi.fn(async () => ({ goal: 'Node.js Backend Developer' })),
     listGoalTemplates: vi.fn(async () => []),

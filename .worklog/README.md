@@ -14,7 +14,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 | Interface (API, CLI, UI, other) | Web UI (Nuxt 4) on top of a JSON HTTP API |
 | Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
 | LLM used in the agent feature | Claude (Anthropic API), `claude-opus-5-5` by default |
-| Extensions built, if any | Quiz verification (D12), CV import (D13), goal comparison, time planning with .ics export, Markdown export (D14) |
+| Extensions built, if any | Quiz verification (D12), CV import (D13), goal comparison, time planning with .ics export, Markdown export (D14), MCP server (D16) |
 
 ## Decisions
 
@@ -28,7 +28,6 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Why:** the Anthropic TypeScript SDK ships Zod helpers for structured outputs and typed tools, so one Zod schema validates HTTP input, LLM output and tool input. Static types also make the failure paths (refusal, timeout, bad JSON) explicit. Trade-off: Laravel gives more structure out of the box; here I have to choose the structure myself.
 - **Agent's role:** the agent compared both stacks against the scoring rules and recommended TypeScript; I confirmed it fits me better.
 - **Commits:** _see `git log --grep="Decision: D1"`_
-- **Looking back:**
 
 ### D2. One Nuxt 4 full-stack app with a framework-free domain core
 
@@ -40,7 +39,6 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Why:** one process and one `pnpm dev` for judges, and a UI that is quick to build and readable on video. Trade-off: Nitro's auto-imports hide some wiring, which is why the domain core stays explicit with plain imports.
 - **Agent's role:** the agent scaffolded the app. I steered it away from the TypeScript 7 beta, which typescript-eslint does not support yet, and pinned TypeScript 6.
 - **Commits:** _see `git log --grep="Decision: D2"`_
-- **Looking back:**
 
 ### D3. Encode project rules for the coding agent in CLAUDE.md plus a lint hook
 
@@ -52,7 +50,6 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Why:** rules in a file are reviewable and versioned. After a lint error slipped into a commit on day 1, I added a PreToolUse hook that blocks `git commit` until lint, typecheck and tests pass. The edit hook catches style drift at the moment it happens instead of in a big cleanup commit. Trade-off: a little latency on every edit.
 - **Agent's role:** the agent drafted the files; I chose which rules are hard (hook/deny) and which are guidance.
 - **Commits:** _see `git log --grep="Decision: D3"`_
-- **Looking back:**
 
 ### D4. Treat the skill tree as prerequisites, and add curated edges and goal templates on top
 
@@ -64,7 +61,6 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Why:** the gap analysis stays explainable (every item has a source and reason) and works with no LLM. Trade-off: the curated data reflects my judgment and is small.
 - **Agent's role:** the agent proposed the edge list; I removed ambiguous keyword aliases ("go", "rest") after spotting false positives in tests.
 - **Commits:** _see `git log --grep="Decision: D4"`_
-- **Looking back:**
 
 ### D5. Deterministic topological path, finished steps kept on re-plan
 
@@ -88,7 +84,6 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Why:** `pnpm dev` is the whole setup; libsql ships prebuilt binaries, so there is no native build on new Node versions. Versioned paths give history and diffs for free. Trade-off: one more table and copying steps on each re-plan.
 - **Agent's role:** the agent checked which Drizzle drivers the installed version ships before choosing; I asked for versions instead of mutating one path in place.
 - **Commits:** _see `git log --grep="Decision: D6"`_
-- **Looking back:**
 
 ### D7. AI calls never throw: one runner, typed failure reasons, deterministic fallback
 
@@ -100,7 +95,6 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Why:** callers stay simple and cannot forget a failure path; chaos mode makes the fallback testable and demoable on demand. Trade-off: a fallback answer is plainer (keyword match instead of AI interpretation).
 - **Agent's role:** the agent proposed per-feature fallbacks; I asked for the single runner and the per-browser cookie so the video can flip modes without restarting.
 - **Commits:** _see `git log --grep="Decision: D7"`_
-- **Looking back:**
 
 ### D8. Claude Opus 5.5 with structured outputs, validated again against the graph
 
@@ -112,7 +106,6 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Why:** one schema gives types, API constraints and validation. The AI may add requirements and edges but never reorders the path itself. Trade-off: Opus is slower than smaller models; path notes are therefore fetched after the path renders.
 - **Agent's role:** the agent checked the installed SDK's types for `parse`, `fallbacks` and the error classes before writing code; I chose to keep notes asynchronous.
 - **Commits:** _see `git log --grep="Decision: D8"`_
-- **Looking back:**
 
 ### D9. One dashboard per user, a tab per capability, AI never blocks rendering
 
@@ -124,7 +117,6 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Why:** every capability is one click away for the demo, and a slow or failing model is visible but harmless. Trade-off: refetching all three resources on each change is simple but not minimal.
 - **Agent's role:** the agent built the panels with Nuxt UI; the Chrome extension was not connected, so it checked server-rendered HTML; I reviewed the screens by hand.
 - **Commits:** _see `git log --grep="Decision: D9"`_
-- **Looking back:**
 
 ### D10. The coach is a tool-using agent over the same services as the UI
 
@@ -136,7 +128,6 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Why:** the agent changes the plan in plain language ("drop microservices, I only have 4 h/week") while the domain keeps it consistent. Managed Agents would add hosting and session cost for nine local function calls. Trade-off: no streaming yet, so a long turn shows a spinner.
 - **Agent's role:** the agent tested the tool wiring with a scripted fake runner; I limited the loop to 8 iterations and asked for visible action badges.
 - **Commits:** _see `git log --grep="Decision: D10"`_
-- **Looking back:**
 
 ### D11. Umbrella categories are not prerequisites; foundations that unlock most come first
 
@@ -179,6 +170,13 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Choice:** `pnpm logs:export` keeps only user/assistant/system entries and a few fields (no account ids or request metadata), scrubs paths, emails, names, key-like strings and private links, drops images, writes `.jsonl` plus readable `.md`, and exits 1 if a probe still matches. Personal words not derivable from git live in a git-ignored `.scrub-terms`. Exports stay git-ignored until one final, reviewed export.
 - **Why:** history is never rewritten, so anything committed once is public forever. The verifier already caught account ids that a tool output had printed. Trade-off: the logs land in one commit at the end, not day by day.
 - **Commits:** _see `git log --grep="Decision: D15"`_
+
+### D16. One tool list for the in-app coach and an MCP server
+
+- **When:** day 2 · **Area:** agent feature (extension: MCP server)
+- **Choice:** the nine coach tools became `learnerTools()`: name, description, Zod schema, read-only flag and a `run` that validates its input itself. The coach maps them to `betaZodTool`; `/mcp/[userId]` (Streamable HTTP, stateless) registers the same list with the MCP SDK. Tool errors come back as tool results (`isError`), so a client agent sees "Finish Docker first".
+- **Why:** two agent entry points with one set of rules; a separate stdio process would have duplicated the database wiring. Trade-off: no auth, so local use only.
+- **Commits:** _see `git log --grep="Decision: D16"`_
 
 ## Anything else
 

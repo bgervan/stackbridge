@@ -1,20 +1,8 @@
 import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod'
 import { z } from 'zod'
 import type { SkillGraph } from '../domain/skillGraph'
-import { LEVEL_SCALE } from './prompts'
 import { AiOutputError, type AiTaskContext } from './runner'
-
-/** What the coach may do. Implemented by server/utils/coach.ts on top of the same services the UI uses. */
-export type CoachActions = {
-  getStatus: () => Promise<unknown>
-  listGoalTemplates: () => Promise<unknown>
-  setGoalTemplate: (templateId: string) => Promise<unknown>
-  setSkillLevel: (skillId: number, level: number, years: number) => Promise<unknown>
-  addGapSkill: (skillId: number, level: number) => Promise<unknown>
-  removeGapSkill: (skillId: number) => Promise<unknown>
-  completeStep: (skillId: number) => Promise<unknown>
-  setHoursPerWeek: (hours: number) => Promise<unknown>
-}
+import { learnerTools, toolErrorMessage, type LearnerActions } from './tools'
 
 export const ChatMessage = z.object({
   role: z.enum(['user', 'assistant']),
@@ -24,9 +12,6 @@ export type ChatMessage = z.infer<typeof ChatMessage>
 
 export type CoachAction = { tool: string, input: unknown, ok: boolean, summary: string }
 export type CoachReply = { reply: string, actions: CoachAction[] }
-
-const SkillIdInput = z.number().int().describe('Skill id from search_skills or get_status')
-const Level = z.number().int().min(1).max(5).describe(`Skill level: ${LEVEL_SCALE}`)
 
 const SYSTEM = `You are StackBridge's learning coach. You help one developer move into a new stack.
 You can read their profile, goal, gap analysis and learning path with get_status, and change them with tools.
@@ -43,42 +28,28 @@ Rules:
  */
 export async function runCoach(
   ctx: AiTaskContext,
-  input: { history: readonly ChatMessage[], actions: CoachActions, graph: SkillGraph },
+  input: { history: readonly ChatMessage[], actions: LearnerActions, graph: SkillGraph },
 ): Promise<CoachReply> {
   const { actions, graph } = input
   const log: CoachAction[] = []
 
-  const tool = <S extends z.ZodType>(name: string, description: string, inputSchema: S, run: (args: z.infer<S>) => Promise<unknown>) =>
-    betaZodTool({
-      name,
-      description,
-      inputSchema,
-      run: async (args) => {
-        try {
-          const result = await run(args)
-          log.push({ tool: name, input: args, ok: true, summary: summarizeAction(name, args, graph) })
-          return JSON.stringify(result ?? { ok: true })
-        }
-        catch (error) {
-          const message = (error as { data?: { message?: string } }).data?.message ?? (error as Error).message
-          log.push({ tool: name, input: args, ok: false, summary: `${summarizeAction(name, args, graph)} failed: ${message}` })
-          return JSON.stringify({ error: message })
-        }
-      },
-    })
-
-  const tools = [
-    tool('get_status', 'Profile, active goal, gap analysis and learning path with progress.', z.object({}), () => actions.getStatus()),
-    tool('search_skills', 'Find skills in the skill graph by name.', z.object({ query: z.string() }), async ({ query }) =>
-      graph.search(query, 8).map(s => ({ skillId: s.id, name: s.name, breadcrumb: graph.breadcrumb(s.id) }))),
-    tool('list_goal_templates', 'Available role and stack goals.', z.object({}), () => actions.listGoalTemplates()),
-    tool('set_goal_template', 'Switch the active goal to a role or stack template. Re-plans the path.', z.object({ templateId: z.string() }), ({ templateId }) => actions.setGoalTemplate(templateId)),
-    tool('set_skill_level', 'Add a skill to the profile or change its level. Re-plans the path.', z.object({ skillId: SkillIdInput, level: Level, years: z.number().int().min(0).max(50).default(0) }), ({ skillId, level, years }) => actions.setSkillLevel(skillId, level, years)),
-    tool('add_gap_skill', 'Add a skill the developer also wants to learn. Re-plans the path.', z.object({ skillId: SkillIdInput, level: Level }), ({ skillId, level }) => actions.addGapSkill(skillId, level)),
-    tool('remove_gap_skill', 'Remove a skill the developer does not need from the gap. Re-plans the path.', z.object({ skillId: SkillIdInput }), ({ skillId }) => actions.removeGapSkill(skillId)),
-    tool('complete_step', 'Mark a learning path step as done. Fails if prerequisites are unfinished.', z.object({ skillId: SkillIdInput }), ({ skillId }) => actions.completeStep(skillId)),
-    tool('set_hours_per_week', 'Change how many hours per week the developer can learn.', z.object({ hours: z.number().int().min(1).max(60) }), ({ hours }) => actions.setHoursPerWeek(hours)),
-  ]
+  const tools = learnerTools(actions, graph).map(spec => betaZodTool({
+    name: spec.name,
+    description: spec.description,
+    inputSchema: spec.inputSchema,
+    run: async (args) => {
+      try {
+        const result = await spec.run(args)
+        log.push({ tool: spec.name, input: args, ok: true, summary: summarizeAction(spec.name, args, graph) })
+        return JSON.stringify(result ?? { ok: true })
+      }
+      catch (error) {
+        const message = toolErrorMessage(error)
+        log.push({ tool: spec.name, input: args, ok: false, summary: `${summarizeAction(spec.name, args, graph)} failed: ${message}` })
+        return JSON.stringify({ error: message })
+      }
+    },
+  }))
 
   const final = await ctx.client.beta.messages.toolRunner({
     model: ctx.model,

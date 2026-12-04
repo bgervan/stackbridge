@@ -19,6 +19,7 @@
     "@anthropic-ai/sdk": "^1.17.0",
     "@iconify-json/lucide": "^1.2.164",
     "@libsql/client": "^0.18.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@nuxt/ui": "^4.13.1",
     "drizzle-orm": "^0.45.4",
     "nuxt": "^4.7.1",

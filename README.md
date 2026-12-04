@@ -34,6 +34,16 @@ Without credentials every AI feature falls back and says so in the UI.
 
 The **AI: live / off / chaos** switch in the header overrides the mode for your browser only (cookie), so the fallback path can be shown without restarting.
 
+### Drive a learning plan from Claude Code (MCP)
+
+Each profile has an MCP endpoint with the same nine tools as the in-app coach (status, skill search, goal, skill level, gap add/remove, complete step, hours per week). With the app running:
+
+```bash
+claude mcp add --transport http stackbridge http://localhost:3000/mcp/1   # 1 = the user id
+```
+
+Then ask Claude Code things like "what's my next step?" or "I finished Linux, mark it done". The tools go through the same validated services as the UI, so a blocked step is refused with the reason. Local use only: the endpoint has no authentication.
+
 ## The five capabilities
 
 | Capability | Where | How |
