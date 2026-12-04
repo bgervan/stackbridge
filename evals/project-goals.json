@@ -1,0 +1,45 @@
+{
+  "_comment": "Fictional project descriptions with the skills a reviewer would expect. Some name their stack, some only describe the product, which is where keyword matching should fail and the AI should help.",
+  "cases": [
+    {
+      "id": "explicit-saas",
+      "description": "A multi-tenant SaaS with a Next.js frontend, a NestJS API on PostgreSQL, background jobs with Redis, deployed with Docker on AWS.",
+      "expected": ["Next.js", "Nest.js", "PostgreSQL", "Redis", "Docker", "AWS", "TypeScript"]
+    },
+    {
+      "id": "explicit-rag",
+      "description": "A RAG assistant over our internal docs: FastAPI backend, PostgreSQL for metadata, LangChain with the OpenAI API, shipped in Docker.",
+      "expected": ["FastAPI", "PostgreSQL", "LangChain", "OpenAI API", "RAG", "Docker", "Python"]
+    },
+    {
+      "id": "implicit-mobile-shop",
+      "description": "An iPhone and Android app for a bakery where customers order ahead and pay; one shared codebase, push notifications, and a small admin dashboard on the web.",
+      "expected": ["Flutter", "Dart", "Firebase", "React.js", "REST API"]
+    },
+    {
+      "id": "implicit-data-dashboard",
+      "description": "Turn our sales spreadsheets into a weekly dashboard the management team can click through, with numbers cleaned up automatically every Monday.",
+      "expected": ["Python", "Pandas", "SQL", "Microsoft Power BI"]
+    },
+    {
+      "id": "implicit-realtime-api",
+      "description": "A typed JSON API for a booking platform with login tokens, automated tests and a CI pipeline that deploys on every merge.",
+      "expected": ["Node.js", "TypeScript", "REST API", "JWT", "Jest", "GitHub Actions", "Docker"]
+    },
+    {
+      "id": "explicit-laravel",
+      "description": "Rebuild our WordPress shop as a Laravel app with MySQL, a Vue.js checkout and Tailwind styling.",
+      "expected": ["Laravel", "PHP", "MySQL", "Vue.js", "Tailwind"]
+    },
+    {
+      "id": "implicit-infra",
+      "description": "Move our three services from hand-managed servers to containers that scale on their own, with the whole setup described as code and dashboards for latency.",
+      "expected": ["Docker", "Kubernetes", "Terraform", "Grafana", "Linux"]
+    },
+    {
+      "id": "implicit-e2e",
+      "description": "Make sure our web shop never breaks at checkout again: browser tests that click through the real flow on every pull request.",
+      "expected": ["Playwright", "Automation Testing", "GitHub Actions", "JavaScript"]
+    }
+  ]
+}

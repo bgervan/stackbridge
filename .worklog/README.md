@@ -14,7 +14,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 | Interface (API, CLI, UI, other) | Web UI (Nuxt 4) on top of a JSON HTTP API |
 | Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
 | LLM used in the agent feature | Claude (Anthropic API), `claude-opus-5-5` by default |
-| Extensions built, if any | Quiz verification (D12), CV import (D13), goal comparison, time planning with .ics export, Markdown export (D14), MCP server (D16), path map (D17), Docker Compose (D18) |
+| Extensions built, if any | Quiz verification (D12), CV import (D13), goal comparison, time planning with .ics export, Markdown export (D14), MCP server (D16), path map (D17), Docker Compose (D18), LLM eval (D19) |
 
 ## Decisions
 
@@ -181,6 +181,13 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Choice:** a two-stage Dockerfile (pnpm pinned through `packageManager`) and `compose.yaml` with a data volume. Smoke-testing `.output` on its own showed libsql's native binary missing (its package name is computed at runtime), so `nuxt.config.ts` resolves it at build time and adds it to Nitro's trace.
 - **Why:** judges without Node get the app in one command, and `node .output/server/index.mjs` now really works. Trade-off: the image build was not run end to end here (Docker's disk was full); the standalone output was verified.
 - **Commits:** _see `git log --grep="Decision: D18"`_
+
+### D19. Measure the project-goal agent against a labelled set, with the fallback as baseline
+
+- **When:** day 2 · **Area:** agent quality (extension: eval)
+- **Choice:** `evals/project-goals.json` (8 fictional projects, explicit and implicit) and `pnpm eval`: micro precision/recall per group. The keyword fallback runs offline; the AI runs with `EVAL_AI=1` and credentials.
+- **Result so far:** fallback 94% precision / 84% recall on explicit descriptions, 0% on implicit ones. That defines the AI's job and exposed an empty-goal bug (fixed under D7). AI numbers: pending credentials.
+- **Commits:** _see `git log --grep="Decision: D19"`_
 
 ## Anything else
 

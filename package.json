@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:reset": "rm -f .data/stackbridge.db* && echo \"Database removed; it is recreated and seeded on next start.\"",
-    "logs:export": "node scripts/export-agent-logs.ts"
+    "logs:export": "node scripts/export-agent-logs.ts",
+    "eval": "vitest run --config vitest.eval.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
