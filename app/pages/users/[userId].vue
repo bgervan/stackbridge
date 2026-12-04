@@ -21,7 +21,18 @@ const tabs = computed(() => [
   { label: 'Learning path', value: 'path', icon: 'i-lucide-route', slot: 'path' as const },
   { label: 'AI coach', value: 'coach', icon: 'i-lucide-sparkles', slot: 'coach' as const },
 ])
-const tab = ref(profile.data.value?.goal ? 'path' : 'profile')
+// The active tab lives in the URL (?tab=gap), so every view can be linked to and reloaded.
+const TAB_VALUES = ['profile', 'gap', 'path', 'coach'] as const
+type Tab = typeof TAB_VALUES[number]
+const router = useRouter()
+const tab = computed<Tab>({
+  get: () => {
+    const requested = route.query.tab as Tab
+    if (TAB_VALUES.includes(requested)) return requested
+    return profile.data.value?.goal ? 'path' : 'profile'
+  },
+  set: value => router.replace({ query: { ...route.query, tab: value } }),
+})
 
 useHead({ title: () => `${profile.data.value?.user.name ?? 'Profile'} · StackBridge` })
 </script>
