@@ -40,10 +40,12 @@ export function analyzeGap(input: {
     .filter(o => o.action === 'add')
     .map(o => ({ skillId: o.skillId, level: o.level, source: 'manual', reason: 'Added by you' }))
 
-  const base = [...input.requirements, ...added].filter(r => !removed.has(r.skillId))
-  const expanded = expandWithPrerequisites(base, prerequisites).filter(r => !removed.has(r.skillId))
-
   const levels = new Map(owned.map(s => [s.skillId, s.level]))
+  const base = [...input.requirements, ...added].filter(r => !removed.has(r.skillId))
+  // A skill the user already has at the required level needs no prerequisites learned for it.
+  const isUnmet = (r: Requirement) => (levels.get(r.skillId) ?? 0) < r.level
+  const expanded = expandWithPrerequisites(base, prerequisites, isUnmet).filter(r => !removed.has(r.skillId))
+
   const items = expanded.map((r): GapItem => ({
     skillId: r.skillId,
     requiredLevel: r.level,
@@ -63,10 +65,15 @@ export function analyzeGap(input: {
 }
 
 /**
- * Adds every transitive prerequisite (tree parents + curated/AI edges) of each requirement.
- * Duplicates merge: highest level wins; the most explicit source and its reason win.
+ * Adds every transitive prerequisite (tree parents + curated/AI edges) of each requirement that
+ * `needsPrerequisites` accepts (all by default). Duplicates merge: highest level wins; the most
+ * explicit source and its reason win.
  */
-export function expandWithPrerequisites(requirements: readonly Requirement[], prerequisites: Prerequisites): Requirement[] {
+export function expandWithPrerequisites(
+  requirements: readonly Requirement[],
+  prerequisites: Prerequisites,
+  needsPrerequisites: (requirement: Requirement) => boolean = () => true,
+): Requirement[] {
   const merged = new Map<SkillId, Requirement>()
   const put = (req: Requirement) => {
     const existing = merged.get(req.skillId)
@@ -79,7 +86,7 @@ export function expandWithPrerequisites(requirements: readonly Requirement[], pr
   }
 
   for (const req of requirements) put(req)
-  for (const req of requirements) {
+  for (const req of requirements.filter(needsPrerequisites)) {
     const name = prerequisites.graph.get(req.skillId).name
     for (const skillId of prerequisites.transitive(req.skillId)) {
       put({

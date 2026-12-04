@@ -20,6 +20,17 @@ describe('analyzeGap', () => {
     expect(node).toMatchObject({ source: 'graph', requiredLevel: 3, reason: 'Prerequisite of Next.js' })
   })
 
+  it('does not add prerequisites of skills the user already has', () => {
+    const gap = analyzeGap({
+      requirements: [req('REST API', 3), req('Kubernetes', 3)],
+      owned: [{ skillId: id('REST API'), level: 3, years: 2 }],
+      prerequisites,
+    })
+    const all = [...gap.missing, ...gap.met].map(i => i.skillId)
+    expect(all).not.toContain(id('JSON')) // only needed for REST API, which is met
+    expect(gap.missing.map(i => i.skillId)).toEqual(expect.arrayContaining([id('Docker'), id('Linux')]))
+  })
+
   it('keeps the explicit requirement when a skill is also a prerequisite', () => {
     const gap = analyzeGap({ requirements: [req('Next.js', 3), req('Node.js', 5)], owned: [], prerequisites })
     expect(gap.missing.find(i => i.skillId === id('Node.js'))).toMatchObject({ source: 'template', requiredLevel: 5 })
