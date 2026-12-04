@@ -104,6 +104,14 @@ async function resolveProjectGoal(description: string, userId: number, ai: AiRun
     return { type: 'project', ...result.value, ai: result.status }
   }
   const requirements = keywordRequirements(skillGraph, description, basePrerequisites.umbrellas)
+  if (requirements.length === 0) {
+    // An empty goal would silently give an empty path; say what happened and what still works.
+    throw createError({
+      statusCode: 422,
+      message: `${result.status.detail}, and no technology is named in the description. Name the tools you want to use (for example "Next.js and PostgreSQL"), or pick a role or stack.`,
+      data: { ai: result.status },
+    })
+  }
   return {
     type: 'project',
     title: fallbackTitle(description, requirements.map(r => skillGraph.get(r.skillId).name)),
