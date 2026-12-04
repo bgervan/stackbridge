@@ -6,7 +6,7 @@ Learning paths into an unfamiliar stack. Record what you know, pick a goal (a ro
 
 ## Run locally
 
-Requirements: Node.js 22+ and pnpm 10.
+Requirements: Node.js 22.22+, 24.15+ or 26+ (`.nvmrc` pins 24; the range comes from Nuxt) and pnpm 10 (`corepack enable` picks the pinned version).
 
 ```bash
 pnpm install
@@ -99,4 +99,4 @@ pnpm lint && pnpm typecheck && pnpm test
 
 ## How this was built
 
-Built with Claude Code. Agent configuration lives in `CLAUDE.md` and `.claude/` (hooks that lint every edit and block commits until lint, typecheck and tests pass). Decisions are logged in `.worklog/README.md` and linked to commits with `Decision: Dn` trailers.
+Built with Claude Code. Agent configuration lives in `CLAUDE.md` and `.claude/` (hooks that lint every edit and block commits until lint, typecheck and tests pass; they are bash scripts that need Node.js and pnpm, and skip with a note instead of blocking when either is missing or `pnpm install` has not run). Decisions are logged in `.worklog/README.md` and linked to commits with `Decision: Dn` trailers.
