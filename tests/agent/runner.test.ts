@@ -31,7 +31,10 @@ describe('createAiRunner', () => {
   })
 
   it('never throws: failures become a fallback status', async () => {
-    const runner = createAiRunner({ mode: 'live', model: 'm', getClient: () => { throw new Anthropic.AnthropicError('no creds') }, ...quiet })
+    const getClient = () => {
+      throw new Anthropic.AnthropicError('no creds')
+    }
+    const runner = createAiRunner({ mode: 'live', model: 'm', getClient, ...quiet })
     const result = await runner.run('task', async () => 1)
     expect(result).toMatchObject({ ok: false, status: { status: 'fallback', reason: 'no_credentials' } })
   })
