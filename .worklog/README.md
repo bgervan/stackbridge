@@ -91,6 +91,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** _see `git log --grep="Decision: D4"`_
 - **Looking back:**
 
+### D5. Deterministic topological path, finished steps kept on re-plan
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** the learning path must respect prerequisites, be stable between runs (so diffs mean something), and survive goal changes without losing progress.
+- **Options considered:** let the LLM order the steps; sort by tree depth only; Kahn topological sort with a fixed tie-break.
+- **Choice:** Kahn's algorithm over the transitive prerequisites inside the gap, tie-broken by tree depth, then gap size, then name. A step counts as blocked while any of its dependencies is still open. Re-planning keeps done steps at the top and returns a diff (added, removed, reordered, hours before/after).
+- **Why:** same input gives the same path, every ordering rule is unit-tested, and the AI can only add validated edges, never reorder freely. Trade-off: the order is "correct" but not personalised; the AI explains and enriches it instead.
+- **Agent's role:** the agent wrote the algorithm and tests; I asked for the "direct dependencies only" display rule so a step does not list its whole ancestry.
+- **Commits:** _see `git log --grep="Decision: D5"`_
+- **Looking back:**
+
 ## Anything else
 
 _Known limitations and next steps are added on the last day._
