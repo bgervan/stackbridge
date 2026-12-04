@@ -1,17 +1,68 @@
 # StackBridge
 
-Learning paths into an unfamiliar stack: skill profile → gap analysis → learning path → progress tracking, with an AI coach on top.
+Learning paths into an unfamiliar stack. Record what you know, pick a goal (a role, a new stack or your own project), see the gap, follow a learning path that adapts when things change, and talk to an AI coach that can update the plan for you. Everything still works when the AI is off or failing.
 
-**Stack:** TypeScript (Node.js) — Nuxt 4, Nuxt UI, Zod, Vitest.
+**Stack:** TypeScript (Node.js): Nuxt 4 (Nitro + Vue), Nuxt UI, Zod, Drizzle ORM on SQLite (libsql), Vitest, Anthropic TypeScript SDK.
 
 ## Run locally
 
-Requirements: Node.js 22+ and pnpm.
+Requirements: Node.js 22+ and pnpm 10.
 
 ```bash
 pnpm install
-pnpm dev        # http://localhost:3000
-pnpm test       # unit tests
+pnpm dev          # http://localhost:3000. Creates and seeds .data/stackbridge.db on first start.
 ```
 
-More setup notes (database, AI) are added as those parts land.
+Three fictional demo profiles are seeded. `pnpm db:reset` deletes the database; it is recreated on the next start.
+
+### AI features (optional)
+
+The app reads Anthropic credentials the standard way. Either sign in once with the Anthropic CLI:
+
+```bash
+ant auth login    # or: export ANTHROPIC_API_KEY=...
+```
+
+Without credentials every AI feature falls back and says so in the UI.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `NUXT_LLM_MODE` | `live` | `live`, `off` (never call the model) or `chaos` (randomly inject timeouts, rate limits, refusals and bad output to show the fallbacks) |
+| `NUXT_ANTHROPIC_MODEL` | `claude-opus-5-5` | Model for all AI features |
+| `NUXT_LLM_TIMEOUT_MS` | `45000` | Per-request timeout |
+| `NUXT_DB_URL` | `file:.data/stackbridge.db` | libsql URL |
+
+The **AI: live / off / chaos** switch in the header overrides the mode for your browser only (cookie), so the fallback path can be shown without restarting.
+
+## The five capabilities
+
+| Capability | Where | How |
+|---|---|---|
+| Skill profile | Profile tab, `GET/PUT /api/users/:userId[/skills]` | Skills with level (1–5) and years, experience, learning hours per week, active goal |
+| Gap analysis | Goal & gap tab, `GET /api/users/:userId/gap` | Goal requirements + transitive prerequisites from the skill graph and curated edges; each item says why it is there. Add/remove skills manually. |
+| Learning path | Learning path tab, `GET /api/users/:userId/path` | Deterministic topological order, hour estimates, ETA from hours per week, AI notes per step |
+| Progress check | Learning path tab, `POST …/path/steps/:skillId/complete` | Done steps raise the skill level; blocked steps say what to finish first; each re-plan keeps done steps and shows a diff and a version history |
+| Agent feature | Project goals, AI notes, AI coach tab | Free-text project → skills and extra prerequisites (validated against the graph); per-step coaching notes; a tool-using coach that edits the plan. Every AI result carries `ai.status` and falls back to the deterministic result. |
+
+## Project layout
+
+```
+server/domain/   pure TypeScript rules (skill graph, prerequisites, gap, path, progress), unit-tested
+server/agent/    everything LLM: runner + failure classification, structured outputs, coach tools
+server/utils/    services used by API routes and coach tools (auto-imported by Nitro)
+server/api/      thin route handlers with Zod validation
+server/db/       Drizzle schema, migrations, demo seed
+app/             Nuxt UI pages and components
+data/            skills.json (challenge graph), goal templates, curated prerequisite edges
+tests/           Vitest: domain rules and AI failure handling (no network)
+```
+
+## Checks
+
+```bash
+pnpm lint && pnpm typecheck && pnpm test
+```
+
+## How this was built
+
+Built with Claude Code. Agent configuration lives in `CLAUDE.md` and `.claude/` (hooks that lint every edit and block commits until lint, typecheck and tests pass). Decisions are logged in `.worklog/README.md` and linked to commits with `Decision: Dn` trailers.
