@@ -179,7 +179,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 
 - **When:** day 2 · **Area:** tooling (extension: Docker Compose)
 - **Choice:** a two-stage Dockerfile (pnpm pinned through `packageManager`) and `compose.yaml` with a data volume. Smoke-testing `.output` on its own showed libsql's native binary missing (its package name is computed at runtime), so `nuxt.config.ts` resolves it at build time and adds it to Nitro's trace.
-- **Why:** judges without Node get the app in one command, and `node .output/server/index.mjs` now really works. Trade-off: the image build was not run end to end here (Docker's disk was full); the standalone output was verified.
+- **Why:** judges without Node get the app in one command, and `node .output/server/index.mjs` now really works. Verified: image builds, serves pages, API and MCP, and keeps data across restarts. Trade-off: `ant auth login` does not reach the container, so AI there needs `ANTHROPIC_API_KEY`.
 - **Commits:** _see `git log --grep="Decision: D18"`_
 
 ### D19. Measure the project-goal agent against a labelled set, with the fallback as baseline
