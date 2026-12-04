@@ -1,13 +1,16 @@
 import { and, asc, desc, eq } from 'drizzle-orm'
 import type { SkillLevel } from '../../shared/schemas'
 import type { StepEnrichment } from '../../shared/ai'
+import type { AiRunner } from '../agent/runner'
+import { enrichSteps } from '../agent/enrichPath'
 import { buildPath } from '../domain/path'
 import { completeStep, replan, summarize, unmetDependencies, type PathDiff, type TrackedStep } from '../domain/progress'
 import { learningPaths, pathSteps, userSkills } from '../db/schema'
-import { describeSkill } from './catalog'
+import { describeSkill, skillGraph } from './catalog'
 import { useDb } from './db'
 import { computeGap } from './gap'
-import { requireUser } from './profiles'
+import { getActiveGoal } from './goals'
+import { getOwnedSkills, requireUser } from './profiles'
 
 type StoredStep = TrackedStep & { position: number, enrichment: StepEnrichment | null, completedAt: Date | null }
 
@@ -161,9 +164,34 @@ export async function getPathHistory(userId: number) {
   return rows.map(r => ({ version: r.version, reason: r.reason, createdAt: r.createdAt, diff: r.diff ? describeDiff(r.diff) : null }))
 }
 
-export async function saveStepEnrichment(pathId: number, position: number, enrichment: StepEnrichment) {
-  await useDb().update(pathSteps).set({ enrichment })
-    .where(and(eq(pathSteps.pathId, pathId), eq(pathSteps.position, position)))
+/**
+ * Asks the AI for notes on unfinished steps that have none yet. The path itself never depends
+ * on this: on failure the deterministic path stays as it is and the failure is recorded on it.
+ */
+export async function enrichLearningPath(userId: number, ai: AiRunner) {
+  const latest = await loadLatest(userId)
+  if (!latest) throw createError({ statusCode: 409, message: 'No learning path yet' })
+  const pending = latest.steps.filter(s => s.status === 'todo' && !s.enrichment)
+  if (pending.length === 0) return getLearningPath(userId)
+
+  const goal = await getActiveGoal(userId)
+  const owned = await getOwnedSkills(userId)
+  const result = await ai.run('enrich-path', ctx =>
+    enrichSteps(ctx, { graph: skillGraph, goalTitle: goal?.title ?? 'Learning path', steps: pending, owned }))
+
+  const db = useDb()
+  await db.transaction(async (tx) => {
+    if (result.ok) {
+      for (const step of pending) {
+        const enrichment = result.value.get(step.skillId)
+        if (!enrichment) continue
+        await tx.update(pathSteps).set({ enrichment })
+          .where(and(eq(pathSteps.pathId, latest.path.id), eq(pathSteps.position, step.position)))
+      }
+    }
+    await tx.update(learningPaths).set({ ai: result.status }).where(eq(learningPaths.id, latest.path.id))
+  })
+  return getLearningPath(userId)
 }
 
 function describeDiff(diff: PathDiff) {

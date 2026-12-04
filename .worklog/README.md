@@ -115,6 +115,30 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** _see `git log --grep="Decision: D6"`_
 - **Looking back:**
 
+### D7. AI calls never throw: one runner, typed failure reasons, deterministic fallback
+
+- **When:** day 1
+- **Area:** agent feature, error handling
+- **Context:** judges score how the agent feature behaves when an LLM call fails, and the demo must show it.
+- **Options considered:** try/catch around each call site; retries until success; a single runner that turns every failure into a typed status, with a deterministic result behind every AI feature.
+- **Choice:** `createAiRunner().run()` returns `{ ok, value | status }`. SDK errors are classified most-specific-first (timeout, connection, auth, rate limit, API error); refusals, truncation and schema mismatches become `AiOutputError`. Each response carries `ai: { status, reason, detail }` for the UI. `LLM_MODE=off|chaos` (or an `llm_mode` cookie from the UI) disables AI or injects random failures.
+- **Why:** callers stay simple and cannot forget a failure path; chaos mode makes the fallback testable and demoable on demand. Trade-off: a fallback answer is plainer (keyword match instead of AI interpretation).
+- **Agent's role:** the agent proposed per-feature fallbacks; I asked for the single runner and the per-browser cookie so the video can flip modes without restarting.
+- **Commits:** _see `git log --grep="Decision: D7"`_
+- **Looking back:**
+
+### D8. Claude Opus 5.5 with structured outputs, validated again against the graph
+
+- **When:** day 1
+- **Area:** agent feature
+- **Context:** the model must map free text onto 100 known skill ids and write per-step notes; hallucinated ids or cycles would corrupt the path.
+- **Options considered:** free-text answers parsed by hand; JSON mode with a prompt; structured outputs from Zod schemas, then domain validation.
+- **Choice:** `client.beta.messages.parse` with `betaZodOutputFormat`, server-side refusal fallbacks, `effort` per task (medium for interpretation, low for notes). The skill catalog goes in a cached system prompt. Output is re-validated item by item: unknown ids dropped, new prerequisite edges accepted only if acyclic, and every drop is reported as a note.
+- **Why:** one schema gives types, API constraints and validation. The AI may add requirements and edges but never reorders the path itself. Trade-off: Opus is slower than smaller models; path notes are therefore fetched after the path renders.
+- **Agent's role:** the agent checked the installed SDK's types for `parse`, `fallbacks` and the error classes before writing code; I chose to keep notes asynchronous.
+- **Commits:** _see `git log --grep="Decision: D8"`_
+- **Looking back:**
+
 ## Anything else
 
 _Known limitations and next steps are added on the last day._

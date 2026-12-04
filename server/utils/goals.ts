@@ -4,9 +4,11 @@ import { SkillId, SkillLevel } from '../../shared/schemas'
 import type { AiStatus, SuggestedEdge } from '../../shared/ai'
 import { keywordRequirements, skillTargetRequirements, templateRequirements, type Requirement } from '../domain/goals'
 import { gapOverrides, goals } from '../db/schema'
-import { findTemplate, skillGraph } from './catalog'
+import { basePrerequisites, findTemplate, skillGraph } from './catalog'
 import { useDb } from './db'
-import { requireUser } from './profiles'
+import { getOwnedSkills, requireUser } from './profiles'
+import type { AiRunner } from '../agent/runner'
+import { interpretProject } from '../agent/projectGoal'
 
 export const GoalInput = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('template'), templateId: z.string() }),
@@ -27,30 +29,7 @@ export type ResolvedGoal = {
   ai: AiStatus | null
 }
 
-/**
- * Turns a free-text project into requirements. The agent layer registers the LLM version;
- * until then (or when it fails) the keyword matcher is used.
- */
-export type ProjectInterpreter = (description: string, userId: number) => Promise<ResolvedGoal>
-
-export const keywordProjectInterpreter: ProjectInterpreter = async (description) => {
-  const requirements = keywordRequirements(skillGraph, description)
-  return {
-    type: 'project',
-    title: summarizeTitle(description),
-    requirements,
-    aiEdges: [],
-    ai: null,
-  }
-}
-
-let projectInterpreter: ProjectInterpreter = keywordProjectInterpreter
-
-export function useProjectInterpreter(interpreter: ProjectInterpreter) {
-  projectInterpreter = interpreter
-}
-
-async function resolveGoal(input: GoalInput, userId: number): Promise<ResolvedGoal> {
+async function resolveGoal(input: GoalInput, userId: number, ai: AiRunner): Promise<ResolvedGoal> {
   switch (input.kind) {
     case 'template': {
       const template = findTemplate(input.templateId)
@@ -66,13 +45,13 @@ async function resolveGoal(input: GoalInput, userId: number): Promise<ResolvedGo
         ai: null,
       }
     case 'project':
-      return projectInterpreter(input.description, userId)
+      return resolveProjectGoal(input.description, userId, ai)
   }
 }
 
-export async function setGoal(userId: number, input: GoalInput) {
+export async function setGoal(userId: number, input: GoalInput, ai: AiRunner) {
   await requireUser(userId)
-  const resolved = await resolveGoal(input, userId)
+  const resolved = await resolveGoal(input, userId, ai)
   if (resolved.requirements.length === 0) {
     throw createError({
       statusCode: 422,
@@ -111,6 +90,26 @@ export async function requireActiveGoal(userId: number) {
 
 export async function getOverrides(goalId: number) {
   return useDb().select().from(gapOverrides).where(eq(gapOverrides.goalId, goalId))
+}
+
+/**
+ * Free-text project: the AI maps it onto the skill graph (validated ids, acyclic edges).
+ * If the AI is off or fails, a keyword match on skill names is used and the reason is kept.
+ */
+async function resolveProjectGoal(description: string, userId: number, ai: AiRunner): Promise<ResolvedGoal> {
+  const owned = await getOwnedSkills(userId)
+  const result = await ai.run('interpret-project', ctx =>
+    interpretProject(ctx, { description, owned, graph: skillGraph, prerequisites: basePrerequisites }))
+  if (result.ok) {
+    return { type: 'project', ...result.value, ai: result.status }
+  }
+  return {
+    type: 'project',
+    title: summarizeTitle(description),
+    requirements: keywordRequirements(skillGraph, description),
+    aiEdges: [],
+    ai: result.status,
+  }
 }
 
 function summarizeTitle(description: string): string {
