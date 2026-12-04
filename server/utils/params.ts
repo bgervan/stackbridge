@@ -1,0 +1,10 @@
+import type { H3Event } from 'h3'
+import { z } from 'zod'
+
+const PositiveInt = z.coerce.number().int().positive()
+
+/** Reads a numeric route param such as `[userId]` or `[skillId]`, answering 400 when malformed. */
+export async function getNumericParam(event: H3Event, name: 'userId' | 'skillId'): Promise<number> {
+  const params = await getValidatedRouterParams(event, z.object({ [name]: PositiveInt }).parse)
+  return params[name] as number
+}
