@@ -79,6 +79,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** _see `git log --grep="Decision: D3"`_
 - **Looking back:**
 
+### D4. Treat the skill tree as prerequisites, and add curated edges and goal templates on top
+
+- **When:** day 1
+- **Area:** data
+- **Context:** `skills.json` is a tree of `{id, name, parent_id}` only. It has no notion of roles or prerequisites, and some real prerequisites are missing (Docker is not under Kubernetes, React is not under Next.js).
+- **Options considered:** use the tree as-is; let the LLM invent requirements and prerequisites every time; a small curated layer (role/stack templates and extra "learn before" edges) validated against the graph, with the LLM adding more at runtime.
+- **Choice:** parent = prerequisite; `data/prerequisites.json` adds about 30 edges; `data/goal-templates.json` has 8 roles and 7 target stacks. Everything is validated at load (unknown ids or cycles throw). Implied prerequisites are capped at level 3. Manual add/remove overrides apply before and after the expansion, so removing a skill also removes what only it pulled in. Free-text project goals fall back to a whole-word keyword match on skill names.
+- **Why:** the gap analysis stays explainable (every item has a source and reason) and works with no LLM. Trade-off: the curated data reflects my judgment and is small.
+- **Agent's role:** the agent proposed the edge list; I removed ambiguous keyword aliases ("go", "rest") after spotting false positives in tests.
+- **Commits:** _see `git log --grep="Decision: D4"`_
+- **Looking back:**
+
 ## Anything else
 
 _Known limitations and next steps are added on the last day._

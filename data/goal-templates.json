@@ -1,0 +1,217 @@
+[
+  {
+    "id": "node-backend",
+    "type": "role",
+    "title": "Node.js Backend Developer",
+    "summary": "Builds and runs HTTP APIs and services on Node.js with TypeScript.",
+    "requirements": [
+      { "skillId": 26, "level": 4 },
+      { "skillId": 33, "level": 4 },
+      { "skillId": 49, "level": 3 },
+      { "skillId": 163, "level": 3 },
+      { "skillId": 377, "level": 4 },
+      { "skillId": 14, "level": 3 },
+      { "skillId": 19, "level": 2 },
+      { "skillId": 13, "level": 3 },
+      { "skillId": 452, "level": 3 },
+      { "skillId": 1203, "level": 3 },
+      { "skillId": 233, "level": 3 },
+      { "skillId": 71, "level": 2 }
+    ]
+  },
+  {
+    "id": "fullstack-ts",
+    "type": "role",
+    "title": "Full-stack TypeScript Developer",
+    "summary": "Ships features end to end with React/Next.js on the front and Node.js on the back.",
+    "requirements": [
+      { "skillId": 26, "level": 4 },
+      { "skillId": 9, "level": 4 },
+      { "skillId": 113, "level": 3 },
+      { "skillId": 33, "level": 3 },
+      { "skillId": 129, "level": 3 },
+      { "skillId": 14, "level": 3 },
+      { "skillId": 377, "level": 3 },
+      { "skillId": 521, "level": 2 },
+      { "skillId": 1159, "level": 2 },
+      { "skillId": 233, "level": 3 }
+    ]
+  },
+  {
+    "id": "frontend-vue",
+    "type": "role",
+    "title": "Frontend Developer (Vue)",
+    "summary": "Builds accessible, fast interfaces with Vue.js and modern CSS.",
+    "requirements": [
+      { "skillId": 10, "level": 4 },
+      { "skillId": 26, "level": 3 },
+      { "skillId": 21, "level": 4 },
+      { "skillId": 22, "level": 4 },
+      { "skillId": 129, "level": 3 },
+      { "skillId": 1159, "level": 3 },
+      { "skillId": 378, "level": 2 },
+      { "skillId": 118, "level": 2 },
+      { "skillId": 233, "level": 3 }
+    ]
+  },
+  {
+    "id": "devops",
+    "type": "role",
+    "title": "DevOps Engineer",
+    "summary": "Automates delivery and runs infrastructure on the cloud.",
+    "requirements": [
+      { "skillId": 204, "level": 4 },
+      { "skillId": 97, "level": 3 },
+      { "skillId": 13, "level": 4 },
+      { "skillId": 88, "level": 3 },
+      { "skillId": 152, "level": 3 },
+      { "skillId": 17, "level": 3 },
+      { "skillId": 1183, "level": 3 },
+      { "skillId": 134, "level": 2 },
+      { "skillId": 233, "level": 4 }
+    ]
+  },
+  {
+    "id": "laravel",
+    "type": "role",
+    "title": "Laravel Developer",
+    "summary": "Builds web apps and APIs with PHP and Laravel.",
+    "requirements": [
+      { "skillId": 1, "level": 4 },
+      { "skillId": 4, "level": 4 },
+      { "skillId": 5, "level": 3 },
+      { "skillId": 377, "level": 3 },
+      { "skillId": 19, "level": 2 },
+      { "skillId": 10, "level": 2 },
+      { "skillId": 13, "level": 2 },
+      { "skillId": 233, "level": 3 }
+    ]
+  },
+  {
+    "id": "python-backend",
+    "type": "role",
+    "title": "Python Backend Developer",
+    "summary": "Builds APIs and data-heavy services with Python.",
+    "requirements": [
+      { "skillId": 75, "level": 4 },
+      { "skillId": 430, "level": 3 },
+      { "skillId": 57, "level": 3 },
+      { "skillId": 14, "level": 3 },
+      { "skillId": 377, "level": 3 },
+      { "skillId": 13, "level": 3 },
+      { "skillId": 19, "level": 2 },
+      { "skillId": 233, "level": 3 }
+    ]
+  },
+  {
+    "id": "ai-engineer",
+    "type": "role",
+    "title": "AI Engineer",
+    "summary": "Builds LLM-powered features: prompting, retrieval and agents in production.",
+    "requirements": [
+      { "skillId": 75, "level": 3 },
+      { "skillId": 1574, "level": 3 },
+      { "skillId": 559, "level": 4 },
+      { "skillId": 1319, "level": 3 },
+      { "skillId": 612, "level": 2 },
+      { "skillId": 558, "level": 3 },
+      { "skillId": 377, "level": 3 },
+      { "skillId": 13, "level": 2 },
+      { "skillId": 1628, "level": 3 }
+    ]
+  },
+  {
+    "id": "qa-automation",
+    "type": "role",
+    "title": "QA Automation Engineer",
+    "summary": "Owns automated end-to-end and API testing in CI.",
+    "requirements": [
+      { "skillId": 414, "level": 4 },
+      { "skillId": 521, "level": 4 },
+      { "skillId": 378, "level": 3 },
+      { "skillId": 74, "level": 3 },
+      { "skillId": 26, "level": 3 },
+      { "skillId": 1183, "level": 3 },
+      { "skillId": 233, "level": 3 }
+    ]
+  },
+  {
+    "id": "stack-typescript-node",
+    "type": "stack",
+    "title": "TypeScript (Node.js)",
+    "summary": "Move into the TypeScript on Node.js ecosystem.",
+    "requirements": [
+      { "skillId": 26, "level": 3 },
+      { "skillId": 33, "level": 3 },
+      { "skillId": 49, "level": 3 },
+      { "skillId": 452, "level": 2 },
+      { "skillId": 14, "level": 2 }
+    ]
+  },
+  {
+    "id": "stack-php",
+    "type": "stack",
+    "title": "PHP",
+    "summary": "Move into modern PHP with Laravel.",
+    "requirements": [
+      { "skillId": 1, "level": 3 },
+      { "skillId": 4, "level": 3 },
+      { "skillId": 5, "level": 2 }
+    ]
+  },
+  {
+    "id": "stack-python",
+    "type": "stack",
+    "title": "Python",
+    "summary": "Move into Python for web services.",
+    "requirements": [
+      { "skillId": 75, "level": 3 },
+      { "skillId": 430, "level": 3 },
+      { "skillId": 14, "level": 2 }
+    ]
+  },
+  {
+    "id": "stack-go",
+    "type": "stack",
+    "title": "Go",
+    "summary": "Move into Go for backend services.",
+    "requirements": [
+      { "skillId": 52, "level": 3 },
+      { "skillId": 377, "level": 3 },
+      { "skillId": 13, "level": 2 },
+      { "skillId": 14, "level": 2 }
+    ]
+  },
+  {
+    "id": "stack-java",
+    "type": "stack",
+    "title": "Java",
+    "summary": "Move into Java with Spring Boot.",
+    "requirements": [
+      { "skillId": 56, "level": 3 },
+      { "skillId": 80, "level": 3 },
+      { "skillId": 14, "level": 2 }
+    ]
+  },
+  {
+    "id": "stack-kotlin",
+    "type": "stack",
+    "title": "Kotlin",
+    "summary": "Move into Kotlin for Android.",
+    "requirements": [
+      { "skillId": 124, "level": 3 },
+      { "skillId": 110, "level": 3 }
+    ]
+  },
+  {
+    "id": "stack-dotnet",
+    "type": "stack",
+    "title": "C# (.NET)",
+    "summary": "Move into C# on .NET.",
+    "requirements": [
+      { "skillId": 91, "level": 3 },
+      { "skillId": 156, "level": 3 },
+      { "skillId": 68, "level": 2 }
+    ]
+  }
+]
