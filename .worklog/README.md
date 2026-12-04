@@ -67,6 +67,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** _see `git log --grep="Decision: D2"`_
 - **Looking back:**
 
+### D3. Encode project rules for the coding agent in CLAUDE.md plus a lint hook
+
+- **When:** day 1
+- **Area:** agent setup, tooling
+- **Context:** most code is written by Claude Code; I want its output to follow the same architecture and style without repeating myself in every prompt.
+- **Options considered:** rely on prompts per task; a CLAUDE.md only; CLAUDE.md plus hooks that enforce rules mechanically.
+- **Choice:** `CLAUDE.md` with architecture rules (pure domain core, LLM fallback contract, no secrets), a PostToolUse hook that runs `eslint --fix` on every edited file and feeds remaining errors back to the agent, a `/decision` command for this log, and deny rules for `.env` reads and history rewrites.
+- **Why:** rules in a file are reviewable and versioned; the hook catches style drift at the moment it happens instead of in a big cleanup commit. Trade-off: a little latency on every edit.
+- **Agent's role:** the agent drafted the files; I chose which rules are hard (hook/deny) and which are guidance.
+- **Commits:** _see `git log --grep="Decision: D3"`_
+- **Looking back:**
+
 ## Anything else
 
 _Known limitations and next steps are added on the last day._
