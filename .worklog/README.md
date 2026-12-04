@@ -4,32 +4,7 @@ Record the decisions that shaped your solution, and why you made them. Pick real
 
 Keep it short: a few lines per field is enough. Don't put your name or other personal details in this file.
 
-## Linking decisions to your git history
-
-Every decision must be traceable in your commits. Follow these three rules:
-
-1. **Give each decision an ID**: `D1`, `D2`, `D3`, and so on, in the order you make them.
-2. **Log it when you make it.** Add the entry to this file in the same commit as the first code that carries the decision out, or in an earlier commit. Don't write the log at the end.
-3. **Tag every commit that carries the decision out** with a trailer on the last line of the commit message:
-
-   ```
-   Add retry wrapper for outbound HTTP calls
-
-   Decision: D4
-   ```
-
-   A commit that carries out more than one decision gets one trailer line per decision.
-
-Don't squash, rebase or force-push your history, because that removes the link between this log and your code.
-
-Check your links before you submit:
-
-```
-git log --grep="Decision: D4" --oneline
-git log --oneline -- .worklog/README.md
-```
-
-The first command should list the commits for that decision. The second should show this file growing over the five days, not appearing in one commit at the end.
+Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a `Decision: Dn` trailer, so `git log --grep="Decision: D4"` lists them.
 
 ## About your build
 
@@ -137,6 +112,18 @@ The first command should list the commits for that decision. The second should s
 - **Why:** one schema gives types, API constraints and validation. The AI may add requirements and edges but never reorders the path itself. Trade-off: Opus is slower than smaller models; path notes are therefore fetched after the path renders.
 - **Agent's role:** the agent checked the installed SDK's types for `parse`, `fallbacks` and the error classes before writing code; I chose to keep notes asynchronous.
 - **Commits:** _see `git log --grep="Decision: D8"`_
+- **Looking back:**
+
+### D9. One dashboard per user, a tab per capability, AI never blocks rendering
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** the video must show five capabilities in under three minutes, including the AI failing.
+- **Options considered:** separate pages per capability; a single scrolling page; one dashboard with tabs (Profile, Goal & gap, Learning path) sharing one data refresh.
+- **Choice:** tabs on `/users/[userId]`; any change refreshes profile, gap and path together, and the path shows a diff banner after each re-plan. AI notes load after the path renders, with skeletons and a retry button. A header switch sets AI to live/off/chaos for this browser. Prop types come from Nitro's `InternalApi`, so UI and API cannot drift.
+- **Why:** every capability is one click away for the demo, and a slow or failing model is visible but harmless. Trade-off: refetching all three resources on each change is simple but not minimal.
+- **Agent's role:** the agent built the panels with Nuxt UI; the Chrome extension was not connected, so it checked server-rendered HTML; I reviewed the screens by hand.
+- **Commits:** _see `git log --grep="Decision: D9"`_
 - **Looking back:**
 
 ## Anything else
