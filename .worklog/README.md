@@ -126,6 +126,18 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Commits:** _see `git log --grep="Decision: D9"`_
 - **Looking back:**
 
+### D10. The coach is a tool-using agent over the same services as the UI
+
+- **When:** day 1
+- **Area:** agent feature, architecture
+- **Context:** "show how the LLM changes the experience": a chat that only gives advice does not change anything; one with free database access is risky.
+- **Options considered:** advice-only chat with the plan pasted into the prompt; Managed Agents with a hosted sandbox; the SDK tool runner (beta) with a small set of tools that call the existing services.
+- **Choice:** `client.beta.messages.toolRunner` with nine Zod tools (status, search, goal, skill level, gap add/remove, complete step, hours). Every tool goes through the same validated service as the HTTP API, so the coach is bound by the same rules (a blocked step stays blocked). Tool errors go back to the model as text; actions are listed under each reply. The client keeps the chat history. Without the AI, the coach answers with the deterministic status.
+- **Why:** the agent changes the plan in plain language ("drop microservices, I only have 4 h/week") while the domain keeps it consistent. Managed Agents would add hosting and session cost for nine local function calls. Trade-off: no streaming yet, so a long turn shows a spinner.
+- **Agent's role:** the agent tested the tool wiring with a scripted fake runner; I limited the loop to 8 iterations and asked for visible action badges.
+- **Commits:** _see `git log --grep="Decision: D10"`_
+- **Looking back:**
+
 ## Anything else
 
 _Known limitations and next steps are added on the last day._

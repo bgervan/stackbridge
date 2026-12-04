@@ -19,6 +19,7 @@ const tabs = computed(() => [
   { label: 'Profile', value: 'profile', icon: 'i-lucide-user-round', slot: 'profile' as const },
   { label: 'Goal & gap', value: 'gap', icon: 'i-lucide-target', slot: 'gap' as const, badge: gap.data.value?.missing.length || undefined },
   { label: 'Learning path', value: 'path', icon: 'i-lucide-route', slot: 'path' as const },
+  { label: 'AI coach', value: 'coach', icon: 'i-lucide-sparkles', slot: 'coach' as const },
 ])
 const tab = ref(profile.data.value?.goal ? 'path' : 'profile')
 
@@ -92,6 +93,12 @@ useHead({ title: () => `${profile.data.value?.user.name ?? 'Profile'} · StackBr
           title="No goal yet"
           description="Pick a role, a stack or describe a project to get a learning path."
           :actions="[{ label: 'Choose a goal', onClick: () => { tab = 'gap' } }]"
+        />
+      </template>
+      <template #coach>
+        <CoachPanel
+          :user-id="userId"
+          @changed="refreshAll"
         />
       </template>
     </UTabs>
