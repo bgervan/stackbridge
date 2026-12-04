@@ -10,3 +10,4 @@ export type SkillCheck = InternalApi['/api/users/:userId/path/steps/:skillId/che
 export type SkillCheckOutcome = Extract<InternalApi['/api/users/:userId/checks/:checkId/answers']['post'], { graded: true }>
 export type CvPreview = InternalApi['/api/users/:userId/import/cv']['post']
 export type GoalFitView = InternalApi['/api/users/:userId/goal-comparison']['get'][number]
+export type PathMapView = InternalApi['/api/users/:userId/path/map']['get']

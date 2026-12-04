@@ -14,7 +14,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 | Interface (API, CLI, UI, other) | Web UI (Nuxt 4) on top of a JSON HTTP API |
 | Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
 | LLM used in the agent feature | Claude (Anthropic API), `claude-opus-5-5` by default |
-| Extensions built, if any | Quiz verification (D12), CV import (D13), goal comparison, time planning with .ics export, Markdown export (D14), MCP server (D16) |
+| Extensions built, if any | Quiz verification (D12), CV import (D13), goal comparison, time planning with .ics export, Markdown export (D14), MCP server (D16), path map (D17) |
 
 ## Decisions
 
@@ -177,6 +177,13 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Choice:** the nine coach tools became `learnerTools()`: name, description, Zod schema, read-only flag and a `run` that validates its input itself. The coach maps them to `betaZodTool`; `/mcp/[userId]` (Streamable HTTP, stateless) registers the same list with the MCP SDK. Tool errors come back as tool results (`isError`), so a client agent sees "Finish Docker first".
 - **Why:** two agent entry points with one set of rules; a separate stdio process would have duplicated the database wiring. Trade-off: no auth, so local use only.
 - **Commits:** _see `git log --grep="Decision: D16"`_
+
+### D17. Path map from the same graph, laid out by prerequisite depth
+
+- **When:** day 2 · **Area:** interface (extension: graph visualization)
+- **Choice:** `buildPathMap` (pure) returns steps and met requirements with the nearest prerequisite links (transitive reduction) and a layer per node (longest prerequisite chain). The UI renders columns of HTML cards and draws SVG curves from their measured positions, coloured by edge origin (tree, curated, AI). No graph library.
+- **Why:** shows *why* the order is what it is, in a form that films well. Building it exposed a gap bug (prerequisites of met skills were added), fixed under D4. Trade-off: no zoom or drag.
+- **Commits:** _see `git log --grep="Decision: D17"`_
 
 ## Anything else
 

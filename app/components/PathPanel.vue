@@ -14,6 +14,7 @@ const checkOpen = computed({
 })
 const enriching = ref(false)
 const showHistory = ref(false)
+const view = ref<'list' | 'map'>('list')
 
 const needsNotes = computed(() => props.path.steps.some(s => s.status === 'todo' && !s.enrichment))
 
@@ -159,7 +160,13 @@ watch(() => props.path.path.version, () => showHistory.value && loadHistory())
           label="AI notes"
         />
       </div>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
+        <UTabs
+          v-model="view"
+          :items="[{ label: 'List', value: 'list', icon: 'i-lucide-list' }, { label: 'Map', value: 'map', icon: 'i-lucide-git-fork' }]"
+          :content="false"
+          size="xs"
+        />
         <UButton
           v-if="needsNotes"
           icon="i-lucide-sparkles"
@@ -224,7 +231,17 @@ watch(() => props.path.path.version, () => showHistory.value && loadHistory())
       </ol>
     </UCard>
 
-    <ol class="space-y-3">
+    <PathMap
+      v-if="view === 'map'"
+      :user-id="userId"
+      :version="path.path.version"
+      :done="path.summary.done"
+    />
+
+    <ol
+      v-else
+      class="space-y-3"
+    >
       <li
         v-for="(step, index) in path.steps"
         :key="`${step.skillId}-${step.toLevel}`"
