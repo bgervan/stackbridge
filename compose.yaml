@@ -1,0 +1,14 @@
+services:
+  stackbridge:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # AI is optional: without a key every AI feature falls back and says so.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      NUXT_LLM_MODE: ${NUXT_LLM_MODE:-live}
+    volumes:
+      - stackbridge-data:/app/.data
+
+volumes:
+  stackbridge-data:

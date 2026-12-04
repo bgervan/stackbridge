@@ -13,6 +13,14 @@ pnpm install
 pnpm dev          # http://localhost:3000. Creates and seeds .data/stackbridge.db on first start.
 ```
 
+Or with Docker (pass `ANTHROPIC_API_KEY` for the AI features; data lives in a named volume):
+
+```bash
+docker compose up --build    # http://localhost:3000
+```
+
+A production build without Docker: `pnpm build && node .output/server/index.mjs` (run from the repo root, which holds the migrations).
+
 Three fictional demo profiles are seeded. `pnpm db:reset` deletes the database; it is recreated on the next start.
 
 ### AI features (optional)

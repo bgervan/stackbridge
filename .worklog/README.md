@@ -14,14 +14,13 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 | Interface (API, CLI, UI, other) | Web UI (Nuxt 4) on top of a JSON HTTP API |
 | Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
 | LLM used in the agent feature | Claude (Anthropic API), `claude-opus-5-5` by default |
-| Extensions built, if any | Quiz verification (D12), CV import (D13), goal comparison, time planning with .ics export, Markdown export (D14), MCP server (D16), path map (D17) |
+| Extensions built, if any | Quiz verification (D12), CV import (D13), goal comparison, time planning with .ics export, Markdown export (D14), MCP server (D16), path map (D17), Docker Compose (D18) |
 
 ## Decisions
 
 ### D1. Build in TypeScript (Node.js) rather than PHP
 
-- **When:** day 1
-- **Area:** architecture
+- **When:** day 1 · **Area:** architecture
 - **Context:** my distance tier is Close, so I could pick TypeScript (Node.js) or PHP. Judges score how idiomatic the code is and how the agent feature behaves when the LLM fails.
 - **Options considered:** PHP with Laravel; TypeScript on Node.js.
 - **Choice:** TypeScript (Node.js), strict mode.
@@ -31,8 +30,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 
 ### D2. One Nuxt 4 full-stack app with a framework-free domain core
 
-- **When:** day 1
-- **Area:** architecture, interface
+- **When:** day 1 · **Area:** architecture, interface
 - **Context:** the five capabilities have to be shown on screen in a 3-minute video, and the code should read as idiomatic TypeScript.
 - **Options considered:** CLI only; Fastify API with a separate Vite SPA; Nuxt 4 (Nitro server routes and Vue pages in one app).
 - **Choice:** Nuxt 4 with Nuxt UI. Business rules live in `server/domain/` as plain TypeScript functions with no Nuxt imports, so they can be unit-tested with Vitest and reused by the API routes and the agent tools.
@@ -42,8 +40,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 
 ### D3. Encode project rules for the coding agent in CLAUDE.md plus a lint hook
 
-- **When:** day 1
-- **Area:** agent setup, tooling
+- **When:** day 1 · **Area:** agent setup, tooling
 - **Context:** most code is written by Claude Code; I want its output to follow the same architecture and style without repeating myself in every prompt.
 - **Options considered:** rely on prompts per task; a CLAUDE.md only; CLAUDE.md plus hooks that enforce rules mechanically.
 - **Choice:** `CLAUDE.md` with architecture rules (pure domain core, LLM fallback contract, no secrets), a PostToolUse hook that runs `eslint --fix` on every edited file and feeds remaining errors back to the agent, a `/decision` command for this log, and deny rules for `.env` reads and history rewrites.
@@ -53,8 +50,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 
 ### D4. Treat the skill tree as prerequisites, and add curated edges and goal templates on top
 
-- **When:** day 1
-- **Area:** data
+- **When:** day 1 · **Area:** data
 - **Context:** `skills.json` is a tree of `{id, name, parent_id}` only. It has no notion of roles or prerequisites, and some real prerequisites are missing (Docker is not under Kubernetes, React is not under Next.js).
 - **Options considered:** use the tree as-is; let the LLM invent requirements and prerequisites every time; a small curated layer (role/stack templates and extra "learn before" edges) validated against the graph, with the LLM adding more at runtime.
 - **Choice:** parent = prerequisite; `data/prerequisites.json` adds about 30 edges; `data/goal-templates.json` has 8 roles and 7 target stacks. Everything is validated at load (unknown ids or cycles throw). Implied prerequisites are capped at level 3, and only added for requirements not met yet (day 2 fix: a met REST API no longer pulled in JSON and JavaScript). Manual add/remove overrides apply before and after the expansion, so removing a skill also removes what only it pulled in. Free-text project goals fall back to a whole-word keyword match on skill names.
@@ -64,8 +60,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 
 ### D5. Deterministic topological path, finished steps kept on re-plan
 
-- **When:** day 1
-- **Area:** architecture
+- **When:** day 1 · **Area:** architecture
 - **Context:** the learning path must respect prerequisites, be stable between runs (so diffs mean something), and survive goal changes without losing progress.
 - **Options considered:** let the LLM order the steps; sort by tree depth only; Kahn topological sort with a fixed tie-break.
 - **Choice:** Kahn's algorithm over the transitive prerequisites inside the gap, tie-broken by tree depth, then gap size, then name. A step counts as blocked while any of its dependencies is still open. Re-planning keeps done steps at the top and returns a diff (added, removed, reordered, hours before/after).
@@ -76,8 +71,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 
 ### D6. SQLite through Drizzle and libsql, with immutable path versions
 
-- **When:** day 1
-- **Area:** data
+- **When:** day 1 · **Area:** data
 - **Context:** judges must run the app locally with no setup, and the progress check has to show what changed when the path changes.
 - **Options considered:** in-memory store; Postgres in Docker; SQLite with `better-sqlite3`; SQLite with `@libsql/client`; Node's built-in `node:sqlite` (no Drizzle driver yet).
 - **Choice:** Drizzle ORM on libsql, file in `.data/`. Migrations are generated by drizzle-kit and applied with seeding at server start. Every re-plan inserts a new `learning_paths` version with its diff; steps of old versions are never edited.
@@ -87,8 +81,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 
 ### D7. AI calls never throw: one runner, typed failure reasons, deterministic fallback
 
-- **When:** day 1
-- **Area:** agent feature, error handling
+- **When:** day 1 · **Area:** agent feature, error handling
 - **Context:** judges score how the agent feature behaves when an LLM call fails, and the demo must show it.
 - **Options considered:** try/catch around each call site; retries until success; a single runner that turns every failure into a typed status, with a deterministic result behind every AI feature.
 - **Choice:** `createAiRunner().run()` returns `{ ok, value | status }`. SDK errors are classified most-specific-first (timeout, connection, auth, rate limit, API error); refusals, truncation and schema mismatches become `AiOutputError`. Each response carries `ai: { status, reason, detail }` for the UI. `LLM_MODE=off|chaos` (or an `llm_mode` cookie from the UI) disables AI or injects random failures.
@@ -98,8 +91,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 
 ### D8. Claude Opus 5.5 with structured outputs, validated again against the graph
 
-- **When:** day 1
-- **Area:** agent feature
+- **When:** day 1 · **Area:** agent feature
 - **Context:** the model must map free text onto 100 known skill ids and write per-step notes; hallucinated ids or cycles would corrupt the path.
 - **Options considered:** free-text answers parsed by hand; JSON mode with a prompt; structured outputs from Zod schemas, then domain validation.
 - **Choice:** `client.beta.messages.parse` with `betaZodOutputFormat`, server-side refusal fallbacks, `effort` per task (medium for interpretation, low for notes). The skill catalog goes in a cached system prompt. Output is re-validated item by item: unknown ids dropped, new prerequisite edges accepted only if acyclic, and every drop is reported as a note.
@@ -109,8 +101,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 
 ### D9. One dashboard per user, a tab per capability, AI never blocks rendering
 
-- **When:** day 1
-- **Area:** interface
+- **When:** day 1 · **Area:** interface
 - **Context:** the video must show five capabilities in under three minutes, including the AI failing.
 - **Options considered:** separate pages per capability; a single scrolling page; one dashboard with tabs (Profile, Goal & gap, Learning path) sharing one data refresh.
 - **Choice:** tabs on `/users/[userId]`; any change refreshes profile, gap and path together, and the path shows a diff banner after each re-plan. AI notes load after the path renders, with skeletons and a retry button. A header switch sets AI to live/off/chaos for this browser. Prop types come from Nitro's `InternalApi`, so UI and API cannot drift.
@@ -120,8 +111,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 
 ### D10. The coach is a tool-using agent over the same services as the UI
 
-- **When:** day 1
-- **Area:** agent feature, architecture
+- **When:** day 1 · **Area:** agent feature, architecture
 - **Context:** "show how the LLM changes the experience": a chat that only gives advice does not change anything; one with free database access is risky.
 - **Options considered:** advice-only chat with the plan pasted into the prompt; Managed Agents with a hosted sandbox; the SDK tool runner (beta) with a small set of tools that call the existing services.
 - **Choice:** `client.beta.messages.toolRunner` with nine Zod tools (status, search, goal, skill level, gap add/remove, complete step, hours). Every tool goes through the same validated service as the HTTP API, so the coach is bound by the same rules (a blocked step stays blocked). Tool errors go back to the model as text; actions are listed under each reply. The client keeps the chat history. Without the AI, the coach answers with the deterministic status.
@@ -184,6 +174,13 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Choice:** `buildPathMap` (pure) returns steps and met requirements with the nearest prerequisite links (transitive reduction) and a layer per node (longest prerequisite chain). The UI renders columns of HTML cards and draws SVG curves from their measured positions, coloured by edge origin (tree, curated, AI). No graph library.
 - **Why:** shows *why* the order is what it is, in a form that films well. Building it exposed a gap bug (prerequisites of met skills were added), fixed under D4. Trade-off: no zoom or drag.
 - **Commits:** _see `git log --grep="Decision: D17"`_
+
+### D18. A self-contained production build, and Docker as the one-command run
+
+- **When:** day 2 · **Area:** tooling (extension: Docker Compose)
+- **Choice:** a two-stage Dockerfile (pnpm pinned through `packageManager`) and `compose.yaml` with a data volume. Smoke-testing `.output` on its own showed libsql's native binary missing (its package name is computed at runtime), so `nuxt.config.ts` resolves it at build time and adds it to Nitro's trace.
+- **Why:** judges without Node get the app in one command, and `node .output/server/index.mjs` now really works. Trade-off: the image build was not run end to end here (Docker's disk was full); the standalone output was verified.
+- **Commits:** _see `git log --grep="Decision: D18"`_
 
 ## Anything else
 
