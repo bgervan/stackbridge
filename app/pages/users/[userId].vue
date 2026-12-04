@@ -81,6 +81,7 @@ useHead({ title: () => `${profile.data.value?.user.name ?? 'Profile'} · StackBr
         <GoalPanel
           :user-id="userId"
           :goal="profile.data.value.goal"
+          :skills-key="profile.data.value.skills.map(s => `${s.skillId}:${s.level}`).join(',')"
           @changed="refreshAll(); tab = 'path'"
         />
         <GapPanel

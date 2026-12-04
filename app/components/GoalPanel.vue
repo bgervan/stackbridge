@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { Profile } from '~/types/api'
 
-const props = defineProps<{ userId: number, goal: Profile['goal'] }>()
+/** `skillsKey` changes whenever the profile's skills change, so the goal comparison reloads. */
+const props = defineProps<{ userId: number, goal: Profile['goal'], skillsKey: string }>()
 const emit = defineEmits<{ changed: [] }>()
 const onError = useApiError()
 const toast = useToast()
@@ -9,6 +10,16 @@ const toast = useToast()
 const { data: templates } = await useFetch('/api/goal-templates', { default: () => [] })
 const roles = computed(() => templates.value.filter(t => t.type === 'role'))
 const stacks = computed(() => templates.value.filter(t => t.type === 'stack'))
+
+const { data: comparison } = await useFetch(() => `/api/users/${props.userId}/goal-comparison`, {
+  default: () => [],
+  watch: [() => props.skillsKey],
+})
+const fitOf = (templateId: string) => comparison.value.find(f => f.templateId === templateId)
+// Closest = highest coverage among goals not reached yet.
+const closestOf = (type: 'role' | 'stack') => comparison.value.find(f => f.type === type && f.missingSkills > 0)?.templateId
+const closestRole = computed(() => closestOf('role'))
+const closestStack = computed(() => closestOf('stack'))
 
 const kind = ref<'role' | 'stack' | 'project'>(props.goal?.type ?? 'role')
 const kinds = [
@@ -97,6 +108,10 @@ async function setGoal(body: GoalBody, key: string) {
           <p class="text-xs text-muted">
             {{ t.skills.map(s => s.name).join(', ') }}
           </p>
+          <GoalFit
+            :fit="fitOf(t.id)"
+            :closest="closestRole === t.id"
+          />
           <UProgress
             v-if="saving === t.id"
             animation="carousel"
@@ -121,7 +136,14 @@ async function setGoal(body: GoalBody, key: string) {
           :highlight="goal?.templateId === t.id"
           class="cursor-pointer"
           @click="setGoal({ kind: 'template', templateId: t.id }, t.id)"
-        />
+        >
+          <template #footer>
+            <GoalFit
+              :fit="fitOf(t.id)"
+              :closest="closestStack === t.id"
+            />
+          </template>
+        </UPageCard>
       </div>
       <form
         class="flex flex-wrap items-end gap-3"

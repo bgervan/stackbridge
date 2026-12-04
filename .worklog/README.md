@@ -14,7 +14,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 | Interface (API, CLI, UI, other) | Web UI (Nuxt 4) on top of a JSON HTTP API |
 | Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
 | LLM used in the agent feature | Claude (Anthropic API), `claude-opus-5-5` by default |
-| Extensions built, if any | Quiz verification (D12), CV import (D13); more as they land |
+| Extensions built, if any | Quiz verification (D12), CV import (D13), goal comparison, time planning with .ics export, Markdown export (D14) |
 
 ## Decisions
 
@@ -165,6 +165,13 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Choice:** the AI reads the CV (fenced in `<cv>` tags, conservative levels, evidence per skill, ids validated); without it, whole-word name matching at level 2 and "N years" for experience. Umbrella names such as "Mobile" are never keyword-matched. The preview pre-selects only new skills and raises; one apply, one re-plan.
 - **Why:** an import must not lower a level the user set by hand, and a keyword match is not proof of depth. Trade-off: one extra click.
 - **Commits:** _see `git log --grep="Decision: D13"`_
+
+### D14. Goal comparison, dates and exports reuse the path rules, computed on the server
+
+- **When:** day 2 · **Area:** extensions (compare goals, time planning + .ics, Markdown export)
+- **Choice:** `compareGoals` runs the real gap and path rules for every template (highest coverage first, reached goals marked); `scheduleSteps` lays open steps end to end at the weekly hours with calendar-day arithmetic; `toICalendar` writes RFC 5545 all-day events (escaped, folded). Both are pure and tested. The same schedule feeds the step dates, the "done by" date, the .ics and the Markdown export.
+- **Why:** one source of numbers, so the card, the calendar and the export never disagree. Trade-off: a schedule is a plain sequence, with no parallel steps and no holidays.
+- **Commits:** _see `git log --grep="Decision: D14"`_
 
 ## Anything else
 

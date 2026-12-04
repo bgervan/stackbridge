@@ -56,6 +56,18 @@ onMounted(() => {
   if (needsNotes.value && !props.path.path.ai) enrich()
 })
 
+// Dates follow the path version and the weekly hours, so reload when either changes.
+const { data: schedule } = useFetch(() => `/api/users/${props.userId}/path/schedule`, {
+  default: () => [],
+  watch: [() => props.path.path.version, () => props.path.summary.hoursPerWeek, () => props.path.summary.done],
+})
+const dateOf = computed(() => new Map(schedule.value.map(s => [s.skillId, s])))
+const shortDate = (value: string | Date) => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+const finishDate = computed(() => {
+  const last = schedule.value.at(-1)
+  return last ? new Date(last.end).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null
+})
+
 const { data: history, execute: loadHistory } = useFetch(() => `/api/users/${props.userId}/path/history`, { immediate: false, default: () => [] })
 watch(showHistory, open => open && loadHistory())
 watch(() => props.path.path.version, () => showHistory.value && loadHistory())
@@ -130,7 +142,9 @@ watch(() => props.path.path.version, () => showHistory.value && loadHistory())
           {{ path.summary.etaWeeks }} weeks
         </p>
         <p class="text-xs text-muted mt-1">
-          {{ path.summary.remainingHours }} h at {{ path.summary.hoursPerWeek }} h/week
+          {{ path.summary.remainingHours }} h at {{ path.summary.hoursPerWeek }} h/week<template v-if="finishDate">
+            · done by {{ finishDate }}
+          </template>
         </p>
       </UCard>
     </div>
@@ -155,6 +169,28 @@ watch(() => props.path.path.version, () => showHistory.value && loadHistory())
           @click="enrich"
         >
           {{ path.path.ai?.status === 'fallback' ? 'Retry AI notes' : 'Get AI notes' }}
+        </UButton>
+        <UButton
+          :to="`/api/users/${userId}/path/export/calendar.ics`"
+          external
+          download
+          icon="i-lucide-calendar-plus"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+        >
+          Calendar
+        </UButton>
+        <UButton
+          :to="`/api/users/${userId}/path/export/path.md`"
+          external
+          download
+          icon="i-lucide-file-down"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+        >
+          Markdown
         </UButton>
         <UButton
           icon="i-lucide-history"
@@ -224,6 +260,16 @@ watch(() => props.path.path.version, () => showHistory.value && loadHistory())
                   :target="step.toLevel"
                 />
                 <span class="text-xs text-muted">~{{ step.estimatedHours }} h</span>
+                <span
+                  v-if="step.status === 'todo' && dateOf.get(step.skillId)"
+                  class="text-xs text-muted"
+                >
+                  <UIcon
+                    name="i-lucide-calendar"
+                    class="align-middle"
+                  />
+                  {{ shortDate(dateOf.get(step.skillId)!.start) }} – {{ shortDate(dateOf.get(step.skillId)!.end) }}
+                </span>
               </div>
               <p class="text-sm text-muted">
                 {{ step.reason }}<template v-if="step.dependsOnNames.length">
