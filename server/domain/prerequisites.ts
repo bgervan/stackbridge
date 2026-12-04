@@ -11,6 +11,7 @@ export type PrerequisiteEdge = {
 }
 
 const CuratedFile = z.object({
+  umbrellas: z.array(z.number().int().positive()).default([]),
   edges: z.record(z.string().regex(/^\d+$/), z.array(z.number().int().positive())),
 })
 
@@ -19,21 +20,26 @@ export type AddEdgeResult
     | { ok: false, reason: 'unknown-skill' | 'self-loop' | 'cycle' | 'duplicate' }
 
 /**
- * "Learn B before A" edges: every parent in the skill tree, plus curated edges from
- * data/prerequisites.json, plus edges the AI suggests at runtime (validated, never cyclic).
+ * "Learn B before A" edges: every parent in the skill tree (except umbrella categories such as
+ * DevOps or API, which only group skills), plus curated edges from data/prerequisites.json,
+ * plus edges the AI suggests at runtime (validated, never cyclic).
  */
 export class Prerequisites {
   readonly #edges = new Map<SkillId, PrerequisiteEdge[]>()
 
-  private constructor(readonly graph: SkillGraph) {
+  private constructor(readonly graph: SkillGraph, readonly umbrellas: ReadonlySet<SkillId>) {
     for (const skill of graph.all()) {
-      if (skill.parentId !== null) this.#push({ skillId: skill.id, requires: skill.parentId, origin: 'graph' })
+      if (skill.parentId !== null && !umbrellas.has(skill.parentId)) {
+        this.#push({ skillId: skill.id, requires: skill.parentId, origin: 'graph' })
+      }
     }
   }
 
   static fromJson(graph: SkillGraph, data: unknown): Prerequisites {
-    const prerequisites = new Prerequisites(graph)
-    const { edges } = CuratedFile.parse(data)
+    const { umbrellas, edges } = CuratedFile.parse(data)
+    const unknown = umbrellas.filter(id => !graph.has(id))
+    if (unknown.length > 0) throw new Error(`Unknown umbrella skill ids: ${unknown.join(', ')}`)
+    const prerequisites = new Prerequisites(graph, new Set(umbrellas))
     for (const [key, requires] of Object.entries(edges)) {
       for (const required of requires) {
         const result = prerequisites.add(Number(key), required, 'curated')
@@ -47,7 +53,7 @@ export class Prerequisites {
 
   /** Returns a copy, so per-request AI edges never leak into the shared instance. */
   clone(): Prerequisites {
-    const copy = new Prerequisites(this.graph)
+    const copy = new Prerequisites(this.graph, this.umbrellas)
     copy.#edges.clear()
     for (const [skillId, edges] of this.#edges) copy.#edges.set(skillId, [...edges])
     return copy

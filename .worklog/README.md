@@ -76,7 +76,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Why:** same input gives the same path, every ordering rule is unit-tested, and the AI can only add validated edges, never reorder freely. Trade-off: the order is "correct" but not personalised; the AI explains and enriches it instead.
 - **Agent's role:** the agent wrote the algorithm and tests; I asked for the "direct dependencies only" display rule so a step does not list its whole ancestry.
 - **Commits:** _see `git log --grep="Decision: D5"`_
-- **Looking back:**
+- **Looking back:** screenshots showed Redis and Docker before Node.js and "DevOps" as a 43 h step; refined in D11.
 
 ### D6. SQLite through Drizzle and libsql, with immutable path versions
 
@@ -137,6 +137,16 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Agent's role:** the agent tested the tool wiring with a scripted fake runner; I limited the loop to 8 iterations and asked for visible action badges.
 - **Commits:** _see `git log --grep="Decision: D10"`_
 - **Looking back:**
+
+### D11. Umbrella categories are not prerequisites; foundations that unlock most come first
+
+- **When:** day 2 · **Area:** data, path ordering
+- **Context:** reviewing screenshots, the "Node.js Backend" path started with Redis and Docker (roots sort first by depth) and contained "DevOps" and "API" as full steps, only because Kubernetes and REST API are filed under them.
+- **Options considered:** hide category steps in the UI; give them a small fixed estimate; mark umbrella nodes in the data so their child edges are not prerequisites, and re-rank ready steps.
+- **Choice:** `umbrellas` in `data/prerequisites.json` (DevOps, API, AI, QA, Mobile, …; validated at load). Ready steps are ranked by how many remaining steps they unlock, then gap size, then name.
+- **Why:** the path now opens with JavaScript, Node.js and REST API, and Alex's backend path dropped two artificial steps. Still deterministic and unit-tested. Trade-off: one more curated list to maintain.
+- **Agent's role:** the agent spotted both issues in its own screenshot tour; I agreed to fix the data rather than the UI.
+- **Commits:** _see `git log --grep="Decision: D11"`_
 
 ## Anything else
 

@@ -26,6 +26,15 @@ describe('buildPath', () => {
     expect(position('Docker')).toBeLessThan(position('Kubernetes'))
   })
 
+  it('starts with the foundations that unlock the most steps', () => {
+    const backend = goalTemplates.find(t => t.id === 'node-backend')!
+    const steps = buildPath(analyzeGap({ requirements: templateRequirements(backend), owned: [], prerequisites }).missing, prerequisites)
+    const at = (name: string) => steps.findIndex(s => s.skillId === id(name))
+    expect(steps[0]!.skillId).toBe(id('JavaScript'))
+    expect(at('Node.js')).toBeLessThan(at('Redis'))
+    expect(at('Node.js')).toBeLessThan(at('Docker'))
+  })
+
   it('lists only direct dependencies on each step', () => {
     const k8s = path.find(s => s.skillId === id('Kubernetes'))!
     expect(k8s.dependsOn).toContain(id('Docker'))

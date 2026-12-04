@@ -3,10 +3,16 @@ import { graph, id, prerequisites } from './fixtures'
 
 describe('Prerequisites', () => {
   it('combines tree parents with curated edges', () => {
+    expect(prerequisites.direct(id('Next.js'))).toContain(id('Node.js')) // tree parent
     const k8s = prerequisites.transitive(id('Kubernetes'))
-    expect(k8s).toContain(id('DevOps')) // tree parent
     expect(k8s).toContain(id('Docker')) // curated
     expect(k8s).toContain(id('Linux')) // curated, also via Docker
+  })
+
+  it('does not treat umbrella categories as prerequisites', () => {
+    expect(prerequisites.transitive(id('Kubernetes'))).not.toContain(id('DevOps'))
+    expect(prerequisites.transitive(id('REST API'))).not.toContain(id('API'))
+    expect(prerequisites.transitive(id('Playwright'))).not.toContain(id('QA'))
   })
 
   it('accepts new acyclic AI edges only on a clone', () => {

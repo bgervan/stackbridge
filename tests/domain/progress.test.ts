@@ -15,14 +15,14 @@ describe('progress', () => {
   it('starts with the first unblocked step and blocks the rest', () => {
     const steps = track([req('Kubernetes', 3)])
     const summary = summarize(steps)
-    expect(summary.next?.skillId).toBe(id('DevOps'))
+    expect(summary.next?.skillId).toBe(id('Linux'))
     expect(summary.blocked).toContain(id('Kubernetes'))
     expect(summary.percent).toBe(0)
   })
 
   it('refuses to complete a blocked step and says why', () => {
     const steps = track([req('Kubernetes', 3)])
-    expect(completeStep(steps, id('Kubernetes'))).toEqual({ ok: false, reason: 'blocked', unmet: expect.arrayContaining([id('DevOps'), id('Docker')]) })
+    expect(completeStep(steps, id('Kubernetes'))).toEqual({ ok: false, reason: 'blocked', unmet: [id('Docker')] })
     expect(completeStep(steps, id('PHP'))).toEqual({ ok: false, reason: 'not-in-path' })
   })
 
@@ -51,7 +51,7 @@ describe('progress', () => {
 
     expect(steps[0]).toMatchObject({ skillId: id('Linux'), status: 'done' })
     expect(diff.keptDone).toEqual([id('Linux')])
-    expect(diff.added).toEqual(expect.arrayContaining([id('Kubernetes'), id('DevOps')]))
+    expect(diff.added).toEqual([id('Kubernetes')])
     expect(diff.removed).toEqual([])
     expect(diff.remainingHoursAfter).toBeGreaterThan(diff.remainingHoursBefore)
   })

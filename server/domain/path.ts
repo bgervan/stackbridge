@@ -26,8 +26,9 @@ export function estimateHours(fromLevel: number, toLevel: SkillLevel): number {
 
 /**
  * Orders the missing skills so every prerequisite comes first (Kahn's topological sort).
- * Among ready steps: shallower skills in the tree first, then bigger gaps, then by name,
- * so the result is deterministic. Edges are acyclic by construction (see Prerequisites.add).
+ * Among ready steps: the one that unlocks the most other steps first (the foundation of the
+ * goal, e.g. JavaScript and Node.js before Redis), then bigger gaps, then by name, so the
+ * result is deterministic. Edges are acyclic by construction (see Prerequisites.add).
  */
 export function buildPath(missing: readonly GapItem[], prerequisites: Prerequisites): PathStep[] {
   const inPath = new Set(missing.map(i => i.skillId))
@@ -36,9 +37,14 @@ export function buildPath(missing: readonly GapItem[], prerequisites: Prerequisi
     [...prerequisites.transitive(item.skillId)].filter(id => inPath.has(id)),
   ]))
 
+  const unlocks = new Map<SkillId, number>(missing.map(item => [item.skillId, 0]))
+  for (const list of deps.values()) {
+    for (const dep of list) unlocks.set(dep, unlocks.get(dep)! + 1)
+  }
+
   const graph = prerequisites.graph
   const rank = (a: GapItem, b: GapItem) =>
-    graph.depth(a.skillId) - graph.depth(b.skillId)
+    unlocks.get(b.skillId)! - unlocks.get(a.skillId)!
     || (b.requiredLevel - b.currentLevel) - (a.requiredLevel - a.currentLevel)
     || graph.get(a.skillId).name.localeCompare(graph.get(b.skillId).name)
 

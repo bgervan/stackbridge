@@ -103,17 +103,24 @@ async function resolveProjectGoal(description: string, userId: number, ai: AiRun
   if (result.ok) {
     return { type: 'project', ...result.value, ai: result.status }
   }
+  const requirements = keywordRequirements(skillGraph, description)
   return {
     type: 'project',
-    title: summarizeTitle(description),
-    requirements: keywordRequirements(skillGraph, description),
+    title: fallbackTitle(description, requirements.map(r => skillGraph.get(r.skillId).name)),
+    requirements,
     aiEdges: [],
     ai: result.status,
   }
 }
 
-function summarizeTitle(description: string): string {
-  // Split on sentence ends only, so "Next.js" stays whole.
+/** Without the AI's short title: name the project by its main skills, else by its first words. */
+function fallbackTitle(description: string, skillNames: readonly string[]): string {
+  if (skillNames.length > 0) {
+    const shown = skillNames.slice(0, 3).join(', ')
+    return skillNames.length > 3 ? `Project: ${shown} +${skillNames.length - 3}` : `Project: ${shown}`
+  }
+  // Split on sentence ends only, so "Next.js" stays whole; cut at a word boundary.
   const firstLine = description.split(/[.!?](?=\s|$)|\n/)[0]!.trim()
-  return firstLine.length > 60 ? `${firstLine.slice(0, 57)}…` : firstLine
+  if (firstLine.length <= 48) return firstLine
+  return `${firstLine.slice(0, 48).replace(/\s+\S*$/, '')}…`
 }
