@@ -11,6 +11,7 @@ const levelItems = Object.entries(LEVEL_LABELS).map(([value, label]) => ({ label
 const hoursPerWeek = ref(props.profile.user.hoursPerWeek)
 const newSkill = reactive<{ skillId?: number, level: number, years: number }>({ level: 2, years: 1 })
 const busy = ref(false)
+const importOpen = ref(false)
 
 async function run(action: () => Promise<unknown>, errorTitle: string) {
   busy.value = true
@@ -46,7 +47,14 @@ async function addSkill() {
           <h2 class="font-semibold">
             Skills ({{ profile.skills.length }})
           </h2>
-          <slot name="header-actions" />
+          <UButton
+            size="sm"
+            variant="soft"
+            icon="i-lucide-file-up"
+            @click="importOpen = true"
+          >
+            Import from CV
+          </UButton>
         </div>
       </template>
 
@@ -177,5 +185,10 @@ async function addSkill() {
       </UCard>
       <slot name="aside" />
     </div>
+    <CvImportModal
+      v-model:open="importOpen"
+      :user-id="userId"
+      @imported="emit('changed')"
+    />
   </div>
 </template>

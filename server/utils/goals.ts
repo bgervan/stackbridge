@@ -103,7 +103,7 @@ async function resolveProjectGoal(description: string, userId: number, ai: AiRun
   if (result.ok) {
     return { type: 'project', ...result.value, ai: result.status }
   }
-  const requirements = keywordRequirements(skillGraph, description)
+  const requirements = keywordRequirements(skillGraph, description, basePrerequisites.umbrellas)
   return {
     type: 'project',
     title: fallbackTitle(description, requirements.map(r => skillGraph.get(r.skillId).name)),

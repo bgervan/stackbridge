@@ -14,7 +14,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 | Interface (API, CLI, UI, other) | Web UI (Nuxt 4) on top of a JSON HTTP API |
 | Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
 | LLM used in the agent feature | Claude (Anthropic API), `claude-opus-5-5` by default |
-| Extensions built, if any | Quiz verification (D12); more as they land |
+| Extensions built, if any | Quiz verification (D12), CV import (D13); more as they land |
 
 ## Decisions
 
@@ -157,6 +157,14 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Why:** answers cannot be graded against forged questions, and a model's "passed: true" cannot override the rule. Trade-off: one more table and route pair.
 - **Agent's role:** the agent proposed the self-check fallback; I asked that the pass threshold live in the domain.
 - **Commits:** _see `git log --grep="Decision: D12"`_
+
+### D13. CV import is a reviewed preview, never a silent overwrite
+
+- **When:** day 2 · **Area:** agent feature (extension: CV import)
+- **Context / options:** let the AI write skills straight into the profile; or return a preview the user edits and applies.
+- **Choice:** the AI reads the CV (fenced in `<cv>` tags, conservative levels, evidence per skill, ids validated); without it, whole-word name matching at level 2 and "N years" for experience. Umbrella names such as "Mobile" are never keyword-matched. The preview pre-selects only new skills and raises; one apply, one re-plan.
+- **Why:** an import must not lower a level the user set by hand, and a keyword match is not proof of depth. Trade-off: one extra click.
+- **Commits:** _see `git log --grep="Decision: D13"`_
 
 ## Anything else
 

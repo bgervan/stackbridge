@@ -47,22 +47,31 @@ export function skillTargetRequirements(graph: SkillGraph, skillId: SkillId, lev
  * Deterministic fallback for free-text project goals: find skill names mentioned in the text.
  * Used when the LLM is off or fails. Longer names win so "React Native" is not also "React.js".
  */
-export function keywordRequirements(graph: SkillGraph, description: string, level: SkillLevel = 3): Requirement[] {
-  const text = ` ${description.toLowerCase()} `
-  const found = new Map<SkillId, Requirement>()
-  const candidates = graph.all().sort((a, b) => b.name.length - a.name.length)
-  let remaining = text
+export function keywordRequirements(graph: SkillGraph, description: string, ignore?: ReadonlySet<SkillId>, level: SkillLevel = 3): Requirement[] {
+  return findMentionedSkills(graph, description, ignore).map(({ skillId, alias }) =>
+    ({ skillId, level, source: 'template', reason: `Mentioned in project: "${alias}"` }))
+}
+
+/**
+ * Whole-word, case-insensitive match of skill names and a few aliases in free text.
+ * Longer names match first and consume their text, so "Next.js" is not also read as "Node".
+ * `ignore` skips vague names (umbrella categories such as "Mobile" or "API").
+ */
+export function findMentionedSkills(graph: SkillGraph, text: string, ignore: ReadonlySet<SkillId> = new Set()): { skillId: SkillId, alias: string }[] {
+  const found: { skillId: SkillId, alias: string }[] = []
+  const candidates = graph.all().filter(s => !ignore.has(s.id)).sort((a, b) => b.name.length - a.name.length)
+  let remaining = ` ${text.toLowerCase()} `
   for (const skill of candidates) {
     for (const alias of aliasesOf(skill.name)) {
-      const pattern = new RegExp(`(^|[^a-z0-9+#])${escapeRegExp(alias)}(?=$|[^a-z0-9+#])`)
+      const pattern = new RegExp(`(^|[^a-z0-9+#])${escapeRegExp(alias)}(?=$|[^a-z0-9+#])`, 'g')
       if (pattern.test(remaining)) {
-        found.set(skill.id, { skillId: skill.id, level, source: 'template', reason: `Mentioned in project: "${alias}"` })
+        found.push({ skillId: skill.id, alias })
         remaining = remaining.replace(pattern, '$1 ')
         break
       }
     }
   }
-  return [...found.values()]
+  return found
 }
 
 const EXTRA_ALIASES: Record<string, string[]> = {
