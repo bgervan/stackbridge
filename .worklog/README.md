@@ -14,7 +14,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 | Interface (API, CLI, UI, other) | Web UI (Nuxt 4) on top of a JSON HTTP API |
 | Coding agent(s) and model(s) | Claude Code, Claude Opus 5.5 |
 | LLM used in the agent feature | Claude (Anthropic API), `claude-opus-5-5` by default |
-| Extensions built, if any | _filled in as they land_ |
+| Extensions built, if any | Quiz verification (D12); more as they land |
 
 ## Decisions
 
@@ -147,6 +147,16 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **Why:** the path now opens with JavaScript, Node.js and REST API, and Alex's backend path dropped two artificial steps. Still deterministic and unit-tested. Trade-off: one more curated list to maintain.
 - **Agent's role:** the agent spotted both issues in its own screenshot tour; I agreed to fix the data rather than the UI.
 - **Commits:** _see `git log --grep="Decision: D11"`_
+
+### D12. Prove a step with an AI quiz; the pass rule and the fallback stay deterministic
+
+- **When:** day 2 · **Area:** agent feature (extension: quiz verification)
+- **Context:** "Mark done" is self-reported. A check should mean something, but must still work when the AI is down.
+- **Options considered:** model decides pass/fail; client sends questions back for grading; questions stored server-side, the model judges each answer, our code applies the pass rule.
+- **Choice:** `skill_checks` table keeps the questions (and hidden "look for" notes). The AI writes 3 questions and grades each answer; at least 2 of 3 passes and completes the step through the same rule as "Mark done". Answers go to the grader in `<answer>` tags with an instruction to judge, not follow them. Without the AI: a self-check list per level gained (plus the step's milestone), all ticked to pass. A grading failure stores nothing, so the user can retry.
+- **Why:** answers cannot be graded against forged questions, and a model's "passed: true" cannot override the rule. Trade-off: one more table and route pair.
+- **Agent's role:** the agent proposed the self-check fallback; I asked that the pass threshold live in the domain.
+- **Commits:** _see `git log --grep="Decision: D12"`_
 
 ## Anything else
 

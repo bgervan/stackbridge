@@ -42,3 +42,19 @@ export const StepEnrichment = z.object({
   milestone: z.string(),
 })
 export type StepEnrichment = z.infer<typeof StepEnrichment>
+
+/** Answers to a skill check: free text for an AI quiz, ticks for the fallback self-check. */
+export const CheckAnswers = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('quiz'), answers: z.array(z.string().max(2000)).min(1).max(5) }),
+  z.object({ kind: z.literal('self'), confirmed: z.array(z.boolean()).min(1).max(8) }),
+])
+export type CheckAnswers = z.infer<typeof CheckAnswers>
+
+export const CheckResult = z.object({
+  passed: z.boolean(),
+  correct: z.number().int(),
+  total: z.number().int(),
+  summary: z.string(),
+  feedback: z.array(z.object({ correct: z.boolean(), feedback: z.string() })).default([]),
+})
+export type CheckResult = z.infer<typeof CheckResult>

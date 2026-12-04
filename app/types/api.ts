@@ -6,3 +6,5 @@ export type GapReport = InternalApi['/api/users/:userId/gap']['get']
 export type LearningPath = InternalApi['/api/users/:userId/path']['get']
 export type PathStepView = LearningPath['steps'][number]
 export type GoalTemplateView = InternalApi['/api/goal-templates']['get'][number]
+export type SkillCheck = InternalApi['/api/users/:userId/path/steps/:skillId/check']['post']
+export type SkillCheckOutcome = Extract<InternalApi['/api/users/:userId/checks/:checkId/answers']['post'], { graded: true }>

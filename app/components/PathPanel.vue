@@ -7,6 +7,11 @@ const onError = useApiError()
 const toast = useToast()
 
 const completing = ref<number | null>(null)
+const checking = ref<{ skillId: number, name: string } | null>(null)
+const checkOpen = computed({
+  get: () => checking.value !== null,
+  set: (value) => { if (!value) checking.value = null },
+})
 const enriching = ref(false)
 const showHistory = ref(false)
 
@@ -268,7 +273,16 @@ watch(() => props.path.path.version, () => showHistory.value && loadHistory())
               />
             </div>
 
-            <div class="shrink-0">
+            <div class="flex shrink-0 flex-col items-end gap-2">
+              <UButton
+                v-if="step.status === 'todo' && !step.blockedBy.length"
+                size="sm"
+                variant="soft"
+                icon="i-lucide-graduation-cap"
+                @click="checking = { skillId: step.skillId, name: step.name }"
+              >
+                Check me
+              </UButton>
               <UButton
                 v-if="step.status === 'todo'"
                 size="sm"
@@ -294,5 +308,14 @@ watch(() => props.path.path.version, () => showHistory.value && loadHistory())
         </UCard>
       </li>
     </ol>
+
+    <SkillCheckModal
+      v-if="checking"
+      v-model:open="checkOpen"
+      :user-id="userId"
+      :skill-id="checking.skillId"
+      :skill-name="checking.name"
+      @completed="emit('changed')"
+    />
   </div>
 </template>
