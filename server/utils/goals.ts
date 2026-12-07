@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm'
+import { createError } from 'h3'
 import { z } from 'zod'
 import { SkillId, SkillLevel } from '../../shared/schemas'
 import type { AiStatus, SuggestedEdge } from '../../shared/ai'

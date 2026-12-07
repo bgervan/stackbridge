@@ -1,3 +1,4 @@
+import { createError } from 'h3'
 import skillsJson from '../../data/skills.json'
 import prerequisitesJson from '../../data/prerequisites.json'
 import templatesJson from '../../data/goal-templates.json'
@@ -13,6 +14,11 @@ export const goalTemplates: readonly GoalTemplate[] = parseGoalTemplates(skillGr
 
 export function findTemplate(templateId: string): GoalTemplate | undefined {
   return goalTemplates.find(t => t.id === templateId)
+}
+
+/** Rejects ids that are not in the skill graph with a 404, before anything is stored or described. */
+export function requireSkill(skillId: SkillId): void {
+  if (!skillGraph.has(skillId)) throw createError({ statusCode: 404, message: `Unknown skill id ${skillId}` })
 }
 
 /** Name and breadcrumb for API responses, so the UI never has to know the graph. */

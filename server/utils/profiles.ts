@@ -1,4 +1,5 @@
 import { and, asc, eq } from 'drizzle-orm'
+import { createError } from 'h3'
 import { z } from 'zod'
 import { SkillId, SkillLevel } from '../../shared/schemas'
 import { goals, userSkills, users } from '../db/schema'

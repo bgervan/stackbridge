@@ -2,8 +2,7 @@
 export default defineEventHandler(async (event) => {
   const userId = await getNumericParam(event, 'userId')
   const input = await readValidatedBody(event, OverrideInput.parse)
-  await setGapOverride(userId, input)
-  const verb = input.action === 'add' ? 'Added' : 'Removed'
-  await replanLearningPath(userId, `${verb} ${describeSkill(input.skillId).name} in gap analysis`)
+  if (input.action === 'add') await addGapSkill(userId, input.skillId, input.level)
+  else await removeGapSkill(userId, input.skillId)
   return getGapReport(userId)
 })

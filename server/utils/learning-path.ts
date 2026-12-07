@@ -1,4 +1,5 @@
 import { and, asc, desc, eq } from 'drizzle-orm'
+import { createError } from 'h3'
 import type { SkillLevel } from '../../shared/schemas'
 import type { StepEnrichment } from '../../shared/ai'
 import type { AiRunner } from '../agent/runner'
@@ -38,14 +39,26 @@ async function loadLatest(userId: number) {
   return { path, steps }
 }
 
+/** The latest path, or a 409 telling the user to set a goal first. */
+export async function requireLatestPath(userId: number) {
+  const latest = await loadLatest(userId)
+  if (!latest) throw createError({ statusCode: 409, message: 'No learning path yet: set a goal first' })
+  return latest
+}
+
+/** "Finish A, B first": the message for a step whose prerequisites are not done. */
+export function blockedMessage(unmet: readonly number[]): string {
+  return `Finish ${unmet.map(id => describeSkill(id).name).join(', ')} first`
+}
+
 /**
- * Builds a new path version from the current gap. Finished steps from the previous version are
+ * Stores a new path version built from the current gap. Finished steps from the previous version are
  * kept, AI notes are carried over for unchanged steps, and the diff is stored for the UI.
+ * Returns false when there is no goal to plan for.
  */
-export async function replanLearningPath(userId: number, reason: string) {
-  await requireUser(userId)
+async function savePlan(userId: number, reason: string): Promise<boolean> {
   const gap = await computeGap(userId)
-  if (!gap) return null
+  if (!gap) return false
 
   const previous = await loadLatest(userId)
   const nextPath = buildPath(gap.analysis.missing, gap.prerequisites)
@@ -82,18 +95,20 @@ export async function replanLearningPath(userId: number, reason: string) {
       }
     }))
   })
-  return getLearningPath(userId)
+  return true
+}
+
+/** Re-plans after a change and returns the new path, or null when no goal is set yet. */
+export async function replanLearningPath(userId: number, reason: string) {
+  await requireUser(userId)
+  return (await savePlan(userId, reason)) ? getLearningPath(userId) : null
 }
 
 /** Current path with progress. Creates version 1 the first time a goal exists. */
 export async function getLearningPath(userId: number) {
   const user = await requireUser(userId)
   let latest = await loadLatest(userId)
-  if (!latest) {
-    const created = await replanLearningPath(userId, 'First plan for your goal')
-    if (!created) return null
-    latest = await loadLatest(userId)
-  }
+  if (!latest && await savePlan(userId, 'First plan for your goal')) latest = await loadLatest(userId)
   if (!latest) return null
 
   const summary = summarize(latest.steps)
@@ -124,17 +139,14 @@ export async function getLearningPath(userId: number) {
 }
 
 export async function completeLearningStep(userId: number, skillId: number) {
-  const latest = await loadLatest(userId)
-  if (!latest) throw createError({ statusCode: 409, message: 'No learning path yet' })
+  const latest = await requireLatestPath(userId)
 
   const result = completeStep(latest.steps, skillId)
   if (!result.ok) {
-    const messages = {
-      'not-in-path': 'This skill is not in your current path',
-      'already-done': 'This step is already done',
-      'blocked': `Finish ${result.reason === 'blocked' ? result.unmet.map(id => describeSkill(id).name).join(', ') : ''} first`,
-    }
-    throw createError({ statusCode: 409, message: messages[result.reason], data: { reason: result.reason } })
+    const message = result.reason === 'blocked'
+      ? blockedMessage(result.unmet)
+      : result.reason === 'already-done' ? 'This step is already done' : 'This skill is not in your current path'
+    throw createError({ statusCode: 409, message, data: { reason: result.reason } })
   }
 
   const step = latest.steps.find(s => s.skillId === skillId && s.status === 'todo')!
@@ -169,8 +181,7 @@ export async function getPathHistory(userId: number) {
  * on this: on failure the deterministic path stays as it is and the failure is recorded on it.
  */
 export async function enrichLearningPath(userId: number, ai: AiRunner) {
-  const latest = await loadLatest(userId)
-  if (!latest) throw createError({ statusCode: 409, message: 'No learning path yet' })
+  const latest = await requireLatestPath(userId)
   const pending = latest.steps.filter(s => s.status === 'todo' && !s.enrichment)
   if (pending.length === 0) return getLearningPath(userId)
 
@@ -205,5 +216,3 @@ function describeDiff(diff: PathDiff) {
     remainingHoursAfter: diff.remainingHoursAfter,
   }
 }
-
-export { loadLatest as loadLatestPath }

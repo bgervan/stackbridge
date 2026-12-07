@@ -3,7 +3,7 @@ import { compareGoals } from '../domain/compareGoals'
 import { scheduleSteps, toICalendar } from '../domain/schedule'
 import { basePrerequisites, describeSkill, goalTemplates } from './catalog'
 import { getActiveGoal } from './goals'
-import { loadLatestPath } from './learning-path'
+import { requireLatestPath } from './learning-path'
 import { getOwnedSkills, requireUser } from './profiles'
 
 /** Every template goal with how close this developer is to it. */
@@ -20,8 +20,7 @@ export async function getGoalComparison(userId: number) {
 /** Open steps with calendar dates at the user's hours per week, starting today. */
 export async function getPathSchedule(userId: number, today = new Date()) {
   const user = await requireUser(userId)
-  const latest = await loadLatestPath(userId)
-  if (!latest) throw createError({ statusCode: 404, message: 'No learning path yet' })
+  const latest = await requireLatestPath(userId)
   return { user, latest, schedule: scheduleSteps(latest.steps, user.hoursPerWeek, today) }
 }
 

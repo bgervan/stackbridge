@@ -3,11 +3,11 @@ import type { AiStatus } from '../../shared/ai'
 import { ChatMessage, runCoach, type CoachAction } from '../agent/coach'
 import type { LearnerActions } from '../agent/tools'
 import type { AiRunner } from '../agent/runner'
-import { describeSkill, goalTemplates, skillGraph } from './catalog'
-import { getGapReport, setGapOverride } from './gap'
-import { setGoal } from './goals'
-import { completeLearningStep, getLearningPath, replanLearningPath } from './learning-path'
-import { getProfile, updateUser, upsertSkill } from './profiles'
+import { goalTemplates, skillGraph } from './catalog'
+import { getGapReport } from './gap'
+import { completeLearningStep, getLearningPath } from './learning-path'
+import { addGapSkill, changeGoal, changeProfileSkill, removeGapSkill } from './plan-changes'
+import { getProfile, updateUser } from './profiles'
 
 export const CoachRequest = z.object({
   messages: z.array(ChatMessage).min(1).max(30).refine(m => m.at(-1)?.role === 'user', 'The last message must be from the user'),
@@ -38,22 +38,15 @@ export function learnerActions(userId: number, ai: AiRunner): LearnerActions {
     },
     listGoalTemplates: async () => goalTemplates.map(t => ({ templateId: t.id, type: t.type, title: t.title })),
     setGoalTemplate: async (templateId) => {
-      const goal = await setGoal(userId, { kind: 'template', templateId }, ai)
-      const path = await replanLearningPath(userId, `Coach changed goal to ${goal.title}`)
+      const { goal, path } = await changeGoal(userId, { kind: 'template', templateId }, ai, title => `Coach changed goal to ${title}`)
       return { goal: goal.title, diff: path?.path.diff }
     },
-    setSkillLevel: async (skillId, level, years) => {
-      await upsertSkill(userId, { skillId, level, years })
-      return (await replanLearningPath(userId, `Coach updated ${describeSkill(skillId).name}`))?.path.diff
-    },
-    addGapSkill: async (skillId, level) => {
-      await setGapOverride(userId, { action: 'add', skillId, level })
-      return (await replanLearningPath(userId, `Coach added ${describeSkill(skillId).name}`))?.path.diff
-    },
-    removeGapSkill: async (skillId) => {
-      await setGapOverride(userId, { action: 'remove', skillId })
-      return (await replanLearningPath(userId, `Coach removed ${describeSkill(skillId).name}`))?.path.diff
-    },
+    setSkillLevel: async (skillId, level, years) =>
+      (await changeProfileSkill(userId, { skillId, level, years }, name => `Coach updated ${name}`))?.path.diff,
+    addGapSkill: async (skillId, level) =>
+      (await addGapSkill(userId, skillId, level, name => `Coach added ${name}`))?.path.diff,
+    removeGapSkill: async skillId =>
+      (await removeGapSkill(userId, skillId, name => `Coach removed ${name}`))?.path.diff,
     completeStep: async (skillId) => {
       const result = await completeLearningStep(userId, skillId)
       return { completed: result.completed.name, next: result.summary.next?.name ?? null, percentDone: result.summary.percent }

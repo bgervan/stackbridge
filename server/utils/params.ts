@@ -1,4 +1,4 @@
-import type { H3Event } from 'h3'
+import { getValidatedRouterParams, type H3Event } from 'h3'
 import { z } from 'zod'
 
 const PositiveInt = z.coerce.number().int().positive()

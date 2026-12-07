@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm'
+import { createError } from 'h3'
 import type { SkillLevel } from '../../shared/schemas'
 import type { AiStatus, CheckAnswers, CheckResult } from '../../shared/ai'
 import type { AiRunner } from '../agent/runner'
@@ -8,7 +9,7 @@ import { unmetDependencies } from '../domain/progress'
 import { skillChecks } from '../db/schema'
 import { describeSkill, skillGraph } from './catalog'
 import { useDb } from './db'
-import { completeLearningStep, loadLatestPath } from './learning-path'
+import { blockedMessage, completeLearningStep, requireLatestPath } from './learning-path'
 import { getOwnedSkills } from './profiles'
 
 /**
@@ -16,13 +17,11 @@ import { getOwnedSkills } from './profiles'
  * a deterministic self-check list. Either way the user can prove the step and move on.
  */
 export async function startSkillCheck(userId: number, skillId: number, ai: AiRunner) {
-  const latest = await loadLatestPath(userId)
-  const step = latest?.steps.find(s => s.skillId === skillId && s.status === 'todo')
-  if (!latest || !step) throw createError({ statusCode: 409, message: 'This skill is not an open step of your path' })
+  const latest = await requireLatestPath(userId)
+  const step = latest.steps.find(s => s.skillId === skillId && s.status === 'todo')
+  if (!step) throw createError({ statusCode: 409, message: 'This skill is not an open step of your path' })
   const unmet = unmetDependencies(latest.steps, step)
-  if (unmet.length > 0) {
-    throw createError({ statusCode: 409, message: `Finish ${unmet.map(id => describeSkill(id).name).join(', ')} first` })
-  }
+  if (unmet.length > 0) throw createError({ statusCode: 409, message: blockedMessage(unmet) })
 
   const skill = skillGraph.get(skillId).name
   const toLevel = step.toLevel as SkillLevel
@@ -96,6 +95,8 @@ export async function submitSkillCheck(userId: number, checkId: number, input: C
   }
 
   await db.update(skillChecks).set({ result }).where(eq(skillChecks.id, checkId))
-  const completed = result.passed ? await completeLearningStep(userId, check.skillId) : null
+  // The step may have been marked done by hand while the quiz was open: the pass still counts, nothing to complete.
+  const stillOpen = (await requireLatestPath(userId)).steps.some(s => s.skillId === check.skillId && s.status === 'todo')
+  const completed = result.passed && stillOpen ? await completeLearningStep(userId, check.skillId) : null
   return { graded: true as const, result, ai: aiStatus, completed }
 }
