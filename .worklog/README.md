@@ -191,4 +191,6 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 
 ## Anything else
 
-_Known limitations and next steps are added on the last day._
+- **Limitations:** no sign-in: users are picked from a list, and the API and MCP endpoint trust the user id, so this is a local, single-user demo. SQLite in one process. The coach answers in one block (no streaming). The project-goal AI over-suggests (58% precision, D19). The Vue UI has no component tests; the demo recording and the smoke test drive it.
+- **Next steps:** authentication before any deployment; streaming coach replies; tune the project prompt against the eval set; Playwright tests for the five capabilities.
+- **Demo video:** 2:47, no voice-over, recorded from the real app with live Claude and edited with HyperFrames. Music: LukHash - Proxima.
