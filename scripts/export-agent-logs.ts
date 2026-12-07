@@ -66,6 +66,9 @@ function buildRules(): Rule[] {
     { pattern: new RegExp(escapeRegExp(home), 'g'), replacement: '~' },
     { pattern: new RegExp(`-Users-${escapeRegExp(user)}-`, 'g'), replacement: '-Users-<user>-' },
     { pattern: /https:\/\/claude\.ai\/artifact\/[\w-]+/g, replacement: '<private-artifact-link>' },
+    // Console ids printed by `ant auth status`: organization, workspace and OAuth client.
+    { pattern: /\bwrkspc_[A-Za-z0-9]{8,}/g, replacement: '<workspace-id>' },
+    { pattern: /((?:organization(?:_id)?|client_id)\b[^\n"\\]{0,60}?)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, replacement: '$1<redacted-id>' },
     { pattern: new RegExp(`\\b${escapeRegExp(user)}\\b`, 'gi'), replacement: '<user>' },
     ...terms.map(term => ({ pattern: new RegExp(`\\b${escapeRegExp(term)}\\b`, 'gi'), replacement: '<name>' })),
   ]
@@ -134,6 +137,8 @@ function verify(dir: string, rules: readonly Rule[]): string[] {
     /sk-ant-[\w-]{10,}/,
     /[\w.+-]+@[\w-]+\.[a-z]{2,}/i,
     /(accountUuid|organizationUuid)\W{1,6}[0-9a-f]{8}-/,
+    /\bwrkspc_[A-Za-z0-9]{8,}/,
+    /(organization(_id)?|client_id)\b[^\n"\\]{0,60}?[0-9a-f]{8}-[0-9a-f]{4}-/i,
     ...rules.filter(r => r.replacement === '<name>' || r.replacement === '<user>').map(r => new RegExp(r.pattern.source, 'i')),
   ]
   for (const file of readdirSync(dir).filter(f => f.endsWith('.jsonl') || f.endsWith('.md'))) {
