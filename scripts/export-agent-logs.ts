@@ -14,7 +14,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir, userInfo } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json }
 type Rule = { pattern: RegExp, replacement: string }
@@ -54,6 +54,7 @@ function personalTerms(): string[] {
 function buildRules(): Rule[] {
   const home = homedir()
   const user = userInfo().username
+  const projectFolder = relative(home, dirname(repoRoot)) // the repo and its planning notes live here
   const terms = personalTerms()
   return [
     { pattern: /sk-ant-[\w-]{10,}/g, replacement: '<redacted-key>' },
@@ -64,6 +65,8 @@ function buildRules(): Rule[] {
     { pattern: /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b/gi, replacement: '<email>' },
     { pattern: /\/(?:private\/)?(?:tmp|var\/folders)\/[^\s"'`)]*/g, replacement: '<tmp>' },
     { pattern: new RegExp(escapeRegExp(home), 'g'), replacement: '~' },
+    // Only paths inside the project folder say something about the build; any other home path is private.
+    { pattern: new RegExp(`~/(?!${escapeRegExp(projectFolder)}(?:[/\\s"'\`)]|$))[^\\s"'\`)\\\\]+`, 'g'), replacement: '<outside-path>' },
     { pattern: new RegExp(`-Users-${escapeRegExp(user)}-`, 'g'), replacement: '-Users-<user>-' },
     { pattern: /https:\/\/claude\.ai\/artifact\/[\w-]+/g, replacement: '<private-artifact-link>' },
     // Console ids printed by `ant auth status`: organization, workspace and OAuth client.
@@ -85,7 +88,8 @@ function scrub(value: Json, rules: readonly Rule[]): Json {
     if (value.type === 'image') return { type: 'text', text: '[image omitted]' }
     const out: { [key: string]: Json } = {}
     for (const [key, item] of Object.entries(value)) {
-      if (!DROP_KEYS.has(key)) out[key] = scrub(item, rules)
+      // Keys too: a question tool stores each question's text as a key of its answers.
+      if (!DROP_KEYS.has(key)) out[scrubString(key, rules)] = scrub(item, rules)
     }
     return out
   }
@@ -151,6 +155,51 @@ function verify(dir: string, rules: readonly Rule[]): string[] {
   return leaks
 }
 
+type Entry = { [key: string]: Json }
+type Block = { type?: string, id?: string, tool_use_id?: string, input?: Json, content?: Json }
+
+const OMITTED = '[omitted: this tool call worked outside the project folder]'
+// Looking into agent-logs/ or a session file, or editing the scrub list.
+const EXPORT_REVIEW = /agent-logs\b|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(?:jsonl|md)\b|\.scrub-terms/
+
+/**
+ * Tool calls that read, ran or wrote anything outside the project folder (other projects on the same
+ * machine, private notes) keep only their short description, and their results are dropped. Scrubbing
+ * words is not enough there: whole file contents would otherwise be published. The same goes for
+ * reviews of an export and edits of .scrub-terms, which quote exactly what is being removed.
+ */
+function omitOutsideWork(entries: readonly Entry[]): Entry[] {
+  const home = homedir()
+  const projectFolder = relative(home, dirname(repoRoot))
+  const outside = new RegExp(`(?:${escapeRegExp(home)}|~)/(?!${escapeRegExp(projectFolder)}(?:[/\\s"'\`)]|$))`)
+  const blocksOf = (entry: Entry): Block[] => {
+    const content = (entry.message as { content?: Json } | undefined)?.content
+    return Array.isArray(content) ? content as Block[] : []
+  }
+  const omittedIds = new Set<string>()
+  for (const entry of entries) {
+    for (const block of blocksOf(entry)) {
+      const input = JSON.stringify(block.input ?? null)
+      if (block.type === 'tool_use' && block.id && (outside.test(input) || EXPORT_REVIEW.test(input))) omittedIds.add(block.id)
+    }
+  }
+  return entries.map((entry) => {
+    const blocks = blocksOf(entry)
+    if (!blocks.some(b => (b.type === 'tool_use' && omittedIds.has(b.id!)) || (b.type === 'tool_result' && omittedIds.has(b.tool_use_id!)))) return entry
+    const content = blocks.map((block): Json => {
+      if (block.type === 'tool_use' && omittedIds.has(block.id!)) {
+        const description = (block.input as { description?: Json } | null)?.description
+        return { ...block, input: description ? { description, note: OMITTED } : { note: OMITTED } } as Json
+      }
+      if (block.type === 'tool_result' && omittedIds.has(block.tool_use_id!)) return { ...block, content: OMITTED } as Json
+      return block as Json
+    })
+    const result: Entry = { ...entry, message: { ...(entry.message as Entry), content } }
+    if ('toolUseResult' in result) result.toolUseResult = OMITTED
+    return result
+  })
+}
+
 function main() {
   const rules = buildRules()
   mkdirSync(outDir, { recursive: true })
@@ -161,12 +210,12 @@ function main() {
     for (const dir of dirs) {
       for (const file of readdirSync(dir).filter(f => f.endsWith('.jsonl'))) {
         const session = basename(file, '.jsonl')
-        const entries = readFileSync(join(dir, file), 'utf8')
+        const raw = readFileSync(join(dir, file), 'utf8')
           .split('\n')
           .filter(Boolean)
           .map(line => JSON.parse(line) as { [key: string]: Json })
           .filter(entry => KEEP_TYPES.has(String(entry.type)))
-          .map(entry => scrub(pick(entry), rules) as { [key: string]: Json })
+        const entries = omitOutsideWork(raw.map(pick)).map(entry => scrub(entry, rules) as { [key: string]: Json })
         writeFileSync(join(outDir, `${session}.jsonl`), entries.map(e => JSON.stringify(e)).join('\n') + '\n')
         writeFileSync(join(outDir, `${session}.md`), toMarkdown(session, entries))
         console.log(`exported ${session}: ${entries.length} entries`)

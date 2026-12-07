@@ -25,7 +25,3 @@ logs
 
 # Personal words removed from exported agent logs (never committed)
 .scrub-terms
-# Exported logs are committed once, after a final export and a human review (see agent-logs/README.md)
-agent-logs/*.jsonl
-agent-logs/*.md
-!agent-logs/README.md

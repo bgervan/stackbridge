@@ -157,7 +157,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 ### D15. Agent logs: whitelist the entries, scrub the strings, verify, review before committing
 
 - **When:** day 2 · **Area:** agent practice
-- **Choice:** `pnpm logs:export` keeps only user/assistant/system entries and a few fields (no account ids or request metadata), scrubs paths, emails, names, key-like strings and private links, drops images, writes `.jsonl` plus readable `.md`, and exits 1 if a probe still matches. Personal words not derivable from git live in a git-ignored `.scrub-terms`. Exports stay git-ignored until one final, reviewed export.
+- **Choice:** `pnpm logs:export` keeps only user/assistant/system entries and a few fields (no account ids or request metadata), scrubs paths, emails, names, key-like strings and private links, drops images, writes `.jsonl` plus readable `.md`, and exits 1 if a probe still matches. Personal words not derivable from git live in a git-ignored `.scrub-terms`. Exports stay git-ignored until one final, reviewed export. Tool calls that worked outside the project folder keep only their description, so other projects on the machine are not published.
 - **Why:** history is never rewritten, so anything committed once is public forever. The verifier already caught account ids that a tool output had printed. Trade-off: the logs land in one commit at the end, not day by day.
 - **Commits:** _see `git log --grep="Decision: D15"`_
 
