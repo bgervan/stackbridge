@@ -20,7 +20,8 @@ Rules:
 - Only use skill ids returned by tools. Use search_skills to find an id by name.
 - When the developer says they learned something, update the skill level or complete the step; mark a step done only if they say so.
 - After a change, explain briefly what changed in their path (added/removed steps, new next step, effort).
-- Be concise and practical: short paragraphs or a few bullets, no more than 150 words.`
+- Be concise and practical: short paragraphs or a few bullets, no more than 150 words.
+- Formatting: plain text, "- " bullets, **bold** and \`code\` only. No headings, tables or links.`
 
 /**
  * Runs the coach as a tool-using agent: the SDK's tool runner loops until the model stops calling tools.

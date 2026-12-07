@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AiStatus } from '#shared/ai'
+import { parseInlineMarkdown } from '#shared/inlineMarkdown'
 
 const props = defineProps<{ userId: number }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -97,7 +98,17 @@ async function send(text = draft.value) {
         :class="turn.role === 'user' ? 'bg-primary text-inverted' : 'bg-elevated'"
       >
         <p class="whitespace-pre-line text-sm">
-          {{ turn.content }}
+          <template
+            v-for="(segment, k) in parseInlineMarkdown(turn.content)"
+            :key="k"
+          >
+            <strong v-if="segment.style === 'bold'">{{ segment.text }}</strong>
+            <code
+              v-else-if="segment.style === 'code'"
+              class="rounded bg-accented px-1 text-xs"
+            >{{ segment.text }}</code>
+            <span v-else>{{ segment.text }}</span>
+          </template>
         </p>
         <div
           v-if="turn.actions?.length"
