@@ -12,6 +12,7 @@
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "db:generate": "drizzle-kit generate",
     "db:reset": "rm -f .data/stackbridge.db* && echo \"Database removed; it is recreated and seeded on next start.\"",
     "logs:export": "node scripts/export-agent-logs.ts",

@@ -33,7 +33,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 - **When:** day 1 · **Area:** architecture, interface
 - **Context:** the five capabilities have to be shown on screen in a 3-minute video, and the code should read as idiomatic TypeScript.
 - **Options considered:** CLI only; Fastify API with a separate Vite SPA; Nuxt 4 (Nitro server routes and Vue pages in one app).
-- **Choice:** Nuxt 4 with Nuxt UI. Business rules live in `server/domain/` as plain TypeScript functions with no Nuxt imports, so they can be unit-tested with Vitest and reused by the API routes and the agent tools.
+- **Choice:** Nuxt 4 with Nuxt UI. Business rules live in `server/domain/` as plain TypeScript functions with no Nuxt imports, so they can be unit-tested with Vitest and reused by the API routes and the agent tools. The services in `server/utils/` are tested against a real SQLite file with the real migrations, the AI off or a fake client, and the MCP server through a real MCP client (`tests/services/`); `pnpm test:coverage` holds server code at 90% of lines.
 - **Why:** one process and one `pnpm dev` for judges, and a UI that is quick to build and readable on video. Trade-off: Nitro's auto-imports hide some wiring, which is why the domain core stays explicit with plain imports.
 - **Agent's role:** the agent scaffolded the app. I steered it away from the TypeScript 7 beta, which typescript-eslint does not support yet, and pinned TypeScript 6.
 - **Commits:** _see `git log --grep="Decision: D2"`_
