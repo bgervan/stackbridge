@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { describe, expect, it, vi } from 'vitest'
-import { AiOutputError, classifyAiError, createAiRunner } from '../../server/agent/runner'
+import { AiOutputError, classifyAiError, createAiRunner, resolveAiMode } from '../../server/agent/runner'
 import { fakeClient } from './fakeClient'
 
 const quiet = { log: () => {} }
@@ -53,5 +53,16 @@ describe('createAiRunner', () => {
     const passing = createAiRunner({ mode: 'chaos', model: 'm', getClient: () => client, random: () => 0.99, ...quiet })
     expect(await failing.run('task', async () => 1)).toMatchObject({ ok: false, status: { reason: 'timeout' } })
     expect(await passing.run('task', async () => 1)).toMatchObject({ ok: true, value: 1 })
+  })
+})
+
+describe('resolveAiMode', () => {
+  it('lets the demo switch lower the mode but never raise it', () => {
+    expect(resolveAiMode('live', 'off')).toBe('off')
+    expect(resolveAiMode('live', 'chaos')).toBe('chaos')
+    expect(resolveAiMode('live', undefined)).toBe('live')
+    expect(resolveAiMode('off', 'live')).toBe('off')
+    expect(resolveAiMode('off', 'chaos')).toBe('off')
+    expect(resolveAiMode('chaos', 'live')).toBe('chaos')
   })
 })

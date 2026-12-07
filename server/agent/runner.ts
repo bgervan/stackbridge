@@ -3,6 +3,16 @@ import type { AiFailureReason, AiStatus } from '../../shared/ai'
 
 export type AiMode = 'live' | 'off' | 'chaos'
 
+const RELIANCE: Record<AiMode, number> = { live: 2, chaos: 1, off: 0 }
+
+/**
+ * The mode for one request: the server's setting, unless the browser's demo switch asks for *less* AI.
+ * A cookie can turn the AI off or into chaos, never back on when the server has it off.
+ */
+export function resolveAiMode(configured: AiMode, requested: AiMode | undefined): AiMode {
+  return requested && RELIANCE[requested] < RELIANCE[configured] ? requested : configured
+}
+
 /** The model stopped in a way that leaves no usable output (refusal, cut off, schema mismatch). */
 export class AiOutputError extends Error {
   override name = 'AiOutputError'

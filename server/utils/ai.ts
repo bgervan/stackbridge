@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import type { H3Event } from 'h3'
-import { createAiRunner, type AiMode, type AiRunner } from '../agent/runner'
+import { createAiRunner, resolveAiMode, type AiMode, type AiRunner } from '../agent/runner'
 
 const MODES: readonly AiMode[] = ['live', 'off', 'chaos']
 
@@ -8,13 +8,13 @@ let client: Anthropic | undefined
 
 /**
  * The AI runner for this request. Mode comes from NUXT_LLM_MODE, and the demo switch in the UI
- * can override it per browser with the `llm_mode` cookie (off/chaos only make the app *less* reliant on AI).
+ * can lower it per browser with the `llm_mode` cookie: off or chaos, never back to live (see resolveAiMode).
  */
 export function useAi(event?: H3Event): AiRunner {
   const config = useRuntimeConfig()
   const cookie = event ? getCookie(event, 'llm_mode') : undefined
   const configured = MODES.includes(config.llmMode as AiMode) ? config.llmMode as AiMode : 'live'
-  const mode = MODES.includes(cookie as AiMode) ? cookie as AiMode : configured
+  const mode = resolveAiMode(configured, MODES.includes(cookie as AiMode) ? cookie as AiMode : undefined)
 
   return createAiRunner({
     mode,
