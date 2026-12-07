@@ -81,21 +81,25 @@ Then ask Claude Code things like "what's my next step?" or "I finished Linux, ma
 ```
 server/domain/   pure TypeScript rules (skill graph, prerequisites, gap, path, progress), unit-tested
 server/agent/    everything LLM: runner + failure classification, structured outputs, coach tools
-server/utils/    services used by API routes and coach tools (auto-imported by Nitro)
+server/utils/    services used by API routes and coach tools; plan-changes.ts validates and re-plans
 server/api/      thin route handlers with Zod validation
 server/db/       Drizzle schema, migrations, demo seed
 app/             Nuxt UI pages and components
 data/            skills.json (challenge graph), goal templates, curated prerequisite edges
-tests/           Vitest: domain rules and AI failure handling (no network)
+tests/           Vitest: domain rules, AI failure handling, services on a real SQLite file (no network)
 evals/           labelled project descriptions for `pnpm eval`
-scripts/         export-agent-logs.ts (scrubbed session logs into agent-logs/)
+scripts/         smoke-test.ts (built app end to end), export-agent-logs.ts (scrubbed session logs)
 ```
 
 ## Checks
 
 ```bash
-pnpm lint && pnpm typecheck && pnpm test
+pnpm lint && pnpm typecheck && pnpm test   # before every commit (the Claude Code hook runs these)
+pnpm test:coverage                         # fails below 90% of server lines (93.7% today)
+pnpm build && pnpm smoke                   # the built app on a fresh database: HTTP API, exports, MCP
 ```
+
+GitHub Actions runs all of them on every push and pull request (`.github/workflows/ci.yml`).
 
 ## How this was built
 
