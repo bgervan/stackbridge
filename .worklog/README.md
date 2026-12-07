@@ -186,7 +186,7 @@ Each decision has an ID (`D1`, `D2`, …). Commits that carry it out end with a 
 
 - **When:** day 2 · **Area:** agent quality (extension: eval)
 - **Choice:** `evals/project-goals.json` (8 fictional projects, explicit and implicit) and `pnpm eval`: micro precision/recall per group. The keyword fallback runs offline; the AI runs with `EVAL_AI=1` and credentials.
-- **Result so far:** fallback 94% precision / 84% recall on explicit descriptions, 0% on implicit ones. That defines the AI's job and exposed an empty-goal bug (fixed under D7). AI numbers: pending credentials.
+- **Result so far:** fallback 94% precision / 84% recall on explicit descriptions, 0% on implicit ones. That defines the AI's job and exposed an empty-goal bug (fixed under D7). AI (Opus 5.5, 7 Dec): recall 95% (implicit 92%) at 58% precision; it adds plausible extras (Git, REST API), so precision is the next thing to tune.
 - **Commits:** _see `git log --grep="Decision: D19"`_
 
 ## Anything else
